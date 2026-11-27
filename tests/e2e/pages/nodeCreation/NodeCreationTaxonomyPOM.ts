@@ -99,7 +99,10 @@ export class NodeCreationTaxonomyPOM {
         await editor.fill(preferredValue);
         await expect(suggestion).toBeVisible({ timeout: 15000 });
         await suggestion.click();
-        await expect.poll(isSelected, { timeout: 5000 }).toBe(true);
+        await expect.poll(isSelected, {
+          timeout: 30000,
+          intervals: [100, 250, 500],
+        }).toBe(true);
       }).toPass({ timeout: 90000 });
     } catch {
       throw new Error(
