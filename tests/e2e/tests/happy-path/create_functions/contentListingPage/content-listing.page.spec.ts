@@ -4,10 +4,10 @@ import {
   loginViaUi,
   runWithTemporaryUser,
 } from '../../../../actions/authActions';
-import { BasicPageCreationPOM } from '../../../../pages/nodeCreation/BasicPageCreationPOM';
 import { PdfPageCreationPOM } from '../../../../pages/nodeCreation/PdfPageCreationPOM';
 import { UrgentBannerCreationPOM } from '../../../../pages/nodeCreation/UrgentBannerCreationPOM';
 import { appSettings } from '../../../../config/appSettings';
+import { NodeCreationFormPOM } from '../../../../pages/nodeCreation/NodeCreationFormPOM';
 
 const loginRole = appSettings.roles.lcmTest;
 
@@ -22,7 +22,7 @@ test.describe('content listing', () => {
     const uniqueBody = `Created by Playwright at ${new Date().toISOString()}`;
 
     await runWithTemporaryUser(loginRole, async (user) => {
-      const basicPage = new BasicPageCreationPOM(page);
+      const basicPage = new NodeCreationFormPOM(page);
 
       await loginViaUi(page, user.username, user.password, runStep);
 

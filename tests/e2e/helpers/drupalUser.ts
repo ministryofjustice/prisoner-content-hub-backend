@@ -82,7 +82,8 @@ function runDrush(args: string[]): string {
   });
 }
 
-function runDrushScript(scriptPath: string, args: string[]): string {
+export function runDrushScript(scriptName: string, args: string[]): string {
+  const scriptPath = resolve(__dirname, '../fixtures', scriptName);
   const script = readFileSync(scriptPath, 'utf8').replace(/^<\?php\s*/, '');
   const command = `${drushCommand} ${['php:script', '-', '--', ...args].map(quote).join(' ')}`;
   return execSync(command, {
@@ -183,6 +184,6 @@ export function ensureE2ETaxonomyTerms(): void {
     prisonGroups: defaultPrisonGroups,
   };
 
-  runDrushScript(resolve(__dirname, '../fixtures/seed-taxonomy.php'), [JSON.stringify(fixtures)]);
+    runDrushScript('seed-taxonomy.php', [JSON.stringify(fixtures)]);
   taxonomySeededForSession = true;
 }
