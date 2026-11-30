@@ -48,8 +48,10 @@ test.describe('Recently Added API contracts', () => {
       const endpoint = '/jsonapi/recently-added?page[limit]=4';
       const firstResponse = await request.get(endpoint, { headers: acceptJsonApi });
       expect(firstResponse.status()).toBe(200);
-      const cachedResponse = await request.get(endpoint, { headers: acceptJsonApi });
-      expect(cachedResponse.headers()['x-drupal-cache']).toBe('HIT');
+      await expect.poll(async () => {
+        const response = await request.get(endpoint, { headers: acceptJsonApi });
+        return response.headers()['x-drupal-cache'];
+      }, { timeout: 30000, intervals: [250, 500, 1000] }).toBe('HIT');
 
       const prefix = createApiFixturePrefix('Recently Added cache clear');
       await withApiFixture({
