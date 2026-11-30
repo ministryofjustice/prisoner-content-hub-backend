@@ -11,9 +11,18 @@ const prisonOwnerFieldId = '#edit-field-prison-owner';
 
 export class NodeCreationTaxonomyPOM {
   private readonly pageErrors: string[] = [];
+  private readonly autocompleteResponses: string[] = [];
 
   constructor(private readonly page: Page) {
     page.on('pageerror', (error) => this.pageErrors.push(error.message));
+    page.on('response', async (response) => {
+      if (!response.url().includes('/tagify_autocomplete/')) {
+        return;
+      }
+      const body = await response.text().catch(() => '<unreadable>');
+      const query = new URL(response.url()).search;
+      this.autocompleteResponses.push(`${response.status()} ${query.slice(0, 80)} ${body.slice(0, 200)}`);
+    });
   }
 
   categoryField(): Locator {
@@ -97,7 +106,8 @@ export class NodeCreationTaxonomyPOM {
         `Tagify field ${fieldId} did not serialize "${preferredValue}". ` +
         `Input value: ${await this.page.locator(fieldId).inputValue()}. ` +
         `Tags: ${await wrapper.evaluate((element) => element.outerHTML)}. ` +
-        `Page errors: ${JSON.stringify(this.pageErrors)}`
+        `Page errors: ${JSON.stringify(this.pageErrors)}. ` +
+        `Autocomplete responses: ${JSON.stringify(this.autocompleteResponses.slice(-5))}`
       );
     }
 
