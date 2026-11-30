@@ -108,7 +108,7 @@ export class NodeCreationTaxonomyPOM {
       throw new Error(
         `Tagify field ${fieldId} did not serialize "${preferredValue}". ` +
         `Input value: ${await this.page.locator(fieldId).inputValue()}. ` +
-        `Tags: ${await wrapper.innerHTML()}. ` +
+        `Tags: ${await wrapper.evaluate((element) => element.outerHTML)}. ` +
         `Page errors: ${JSON.stringify(this.pageErrors)}. ` +
         `Autocomplete responses: ${JSON.stringify(this.autocompleteResponses.slice(-5))}`
       );
