@@ -13,6 +13,8 @@ export type DrupalRoleInput = string | string[];
 let taxonomySeededForSession = false;
 const defaultCategoryTerm = process.env.PLAYWRIGHT_E2E_CATEGORY_TERM ?? 'Animated shorts';
 const defaultSeriesTerm = process.env.PLAYWRIGHT_E2E_SERIES_TERM ?? defaultCategoryTerm;
+const defaultTopicTerm = process.env.PLAYWRIGHT_E2E_TOPIC_TERM ?? 'Appeals';
+const defaultPrisonOwnerTerm = process.env.PLAYWRIGHT_E2E_PRISON_OWNER_TERM ?? 'Bedford';
 const defaultSeedNodeTitle = process.env.PLAYWRIGHT_E2E_SEED_NODE_TITLE ?? defaultCategoryTerm;
 const defaultPrisonGroups = [
   {
@@ -157,6 +159,23 @@ export function deleteTemporaryDrupalUser(username: string): void {
   runDrush(['user:cancel', username, '--delete-content', '--yes']);
 }
 
+export function describeTermsByName(name: string): string {
+  const phpEval = [
+    `$terms = \\Drupal::entityTypeManager()->getStorage("taxonomy_term")->loadByProperties(["name" => ${phpSingleQuoted(name)}]);`,
+    '$out = [];',
+    'foreach ($terms as $t) {',
+    '  $out[] = ["id" => $t->id(), "vid" => $t->bundle(), "status" => $t->isPublished(), "lang" => $t->language()->getId(), "parents" => array_column($t->get("parent")->getValue(), "target_id")];',
+    '}',
+    'print(json_encode($out));',
+  ].join(' ');
+
+  try {
+    return runDrush(['php:eval', phpEval]).trim();
+  } catch (error) {
+    return `unavailable: ${error instanceof Error ? error.message.slice(0, 200) : String(error)}`;
+  }
+}
+
 export function ensureE2ETaxonomyTerms(): void {
   if (taxonomySeededForSession) {
     return;
@@ -250,6 +269,11 @@ export function ensureE2ETaxonomyTerms(): void {
     '    }',
     '    $termIds[$vid] = (int) $existingTerm->id();',
     '  }',
+    '}',
+    `$seedPrisonTerm(${phpSingleQuoted(defaultPrisonOwnerTerm)}, $adultMaleTid);`,
+    `$topicName = ${phpSingleQuoted(defaultTopicTerm)};`,
+    'if (empty($storage->loadByProperties(["vid" => "topics", "name" => $topicName]))) {',
+    '  \\Drupal\\taxonomy\\Entity\\Term::create(["vid" => "topics", "name" => $topicName])->save();',
     '}',
     `$seedTitle = ${phpSingleQuoted(defaultSeedNodeTitle)};`,
     '$nodeStorage = \\Drupal::entityTypeManager()->getStorage("node");',

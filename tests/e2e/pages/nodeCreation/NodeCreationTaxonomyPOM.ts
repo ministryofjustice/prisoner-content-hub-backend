@@ -1,4 +1,5 @@
 import { expect, Locator, Page } from '@playwright/test';
+import { describeTermsByName } from '../../helpers/drupalUser';
 
 const defaultPreferredCategory = process.env.PLAYWRIGHT_E2E_CATEGORY_TERM ?? 'Animated shorts';
 const defaultPreferredPrisonOwner = process.env.PLAYWRIGHT_E2E_PRISON_OWNER_TERM ?? 'Bedford';
@@ -107,7 +108,8 @@ export class NodeCreationTaxonomyPOM {
         `Input value: ${await this.page.locator(fieldId).inputValue()}. ` +
         `Tags: ${await wrapper.evaluate((element) => element.outerHTML)}. ` +
         `Page errors: ${JSON.stringify(this.pageErrors)}. ` +
-        `Autocomplete responses: ${JSON.stringify(this.autocompleteResponses.slice(-5))}`
+        `Autocomplete responses: ${JSON.stringify(this.autocompleteResponses.slice(-5))}. ` +
+        `Terms named "${preferredValue}" in database: ${describeTermsByName(preferredValue)}`
       );
     }
 
