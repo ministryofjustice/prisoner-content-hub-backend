@@ -172,6 +172,7 @@
             },
             "drupal/core": {
                 "Issue #3228329 - Fix cache dependencies not set for files uploaded through text editor.": "patches/drupal-3228329-files-uploaded-through-text-editor-cache-dependency-2.patch",
+                "Issue #2352009 - Bubbling of elements' max-age to the page's headers and the page cache": "patches/2352009-mr-8155-20261109-1.snapshot.patch",
                 "Issue #3090131 - Use per-bundle entity list cache tags to potentially increase caching and performance": "patches/drupal-3090131-16.patch"
             },
             "drupal/term_reference_tree": {
