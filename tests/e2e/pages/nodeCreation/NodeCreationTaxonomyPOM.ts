@@ -10,7 +10,11 @@ const seriesFieldId = '#edit-field-moj-series';
 const prisonOwnerFieldId = '#edit-field-prison-owner';
 
 export class NodeCreationTaxonomyPOM {
-  constructor(private readonly page: Page) {}
+  private readonly pageErrors: string[] = [];
+
+  constructor(private readonly page: Page) {
+    page.on('pageerror', (error) => this.pageErrors.push(error.message));
+  }
 
   categoryField(): Locator {
     return this.page.locator(categoryFieldId);
@@ -58,26 +62,46 @@ export class NodeCreationTaxonomyPOM {
   private async selectTagifyValue(fieldId: string, preferredValue: string): Promise<void> {
     const wrapper = this.tagifyWrapper(fieldId);
     const editor = wrapper.locator('.tagify__input[contenteditable]');
-    await expect(editor).toBeVisible();
-    await editor.fill(preferredValue);
+    const chip = wrapper.locator('tag').filter({ hasText: preferredValue });
+    const suggestion = this.page
+      .locator(`.tagify__dropdown__item[label="${preferredValue.replace(/"/g, '\\"')}"]`)
+      .first();
 
-    const suggestion = this.page.locator('.tagify__dropdown__item').filter({ hasText: preferredValue }).first();
-    await expect(suggestion).toBeVisible();
-    await suggestion.click();
-    await expect(wrapper.locator('tag').filter({ hasText: preferredValue })).toBeVisible();
-    await expect.poll(async () => {
-      const selectedValues = await this.page.locator(fieldId).inputValue();
+    const isSelected = async (): Promise<boolean> => {
       try {
-        const values = JSON.parse(selectedValues) as Array<{ entity_id?: string | number; label?: string }>;
+        const values: Array<{ entity_id?: string | number; label?: string }> = JSON.parse(
+          await this.page.locator(fieldId).inputValue(),
+        );
         return values.some((value) => value.label === preferredValue && value.entity_id != null);
       } catch {
         return false;
       }
-    }, {
-      timeout: 30000,
-      intervals: [100, 250, 500],
-      message: `Tagify field ${fieldId} did not serialize the selected entity "${preferredValue}".`,
-    }).toBe(true);
+    };
+
+    try {
+      // Tagify can drop a chip after the click on slow runners, so retry the whole selection.
+      await expect(async () => {
+        if (await isSelected()) {
+          return;
+        }
+        if ((await chip.count()) > 0) {
+          await chip.locator('.tagify__tag__removeBtn').click();
+        }
+        await editor.fill(preferredValue);
+        await expect(suggestion).toBeVisible({ timeout: 15000 });
+        await suggestion.click();
+        await expect.poll(isSelected, { timeout: 5000 }).toBe(true);
+      }).toPass({ timeout: 90000 });
+    } catch {
+      throw new Error(
+        `Tagify field ${fieldId} did not serialize "${preferredValue}". ` +
+        `Input value: ${await this.page.locator(fieldId).inputValue()}. ` +
+        `Tags: ${await wrapper.evaluate((element) => element.outerHTML)}. ` +
+        `Page errors: ${JSON.stringify(this.pageErrors)}`
+      );
+    }
+
+    await expect(chip).toBeVisible();
   }
 
   async selectPrisonOwner(preferredValue = defaultPreferredPrisonOwner): Promise<void> {
