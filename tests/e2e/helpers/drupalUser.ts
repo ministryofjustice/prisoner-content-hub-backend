@@ -2,6 +2,7 @@
 
 import { execSync } from 'child_process';
 import { randomUUID } from 'crypto';
+import { defaultSeriesTerm, episodeSortedSeries, releaseDateSortedSeries } from '../fixtures/seriesFixtures';
 
 export interface TemporaryUser {
   username: string;
@@ -12,7 +13,8 @@ export type DrupalRoleInput = string | string[];
 
 let taxonomySeededForSession = false;
 const defaultCategoryTerm = process.env.PLAYWRIGHT_E2E_CATEGORY_TERM ?? 'Animated shorts';
-const defaultSeriesTerm = process.env.PLAYWRIGHT_E2E_SERIES_TERM ?? defaultCategoryTerm;
+const defaultTopicTerm = process.env.PLAYWRIGHT_E2E_TOPIC_TERM ?? 'Appeals';
+const defaultPrisonOwnerTerm = process.env.PLAYWRIGHT_E2E_PRISON_OWNER_TERM ?? 'Bedford';
 const defaultSeedNodeTitle = process.env.PLAYWRIGHT_E2E_SEED_NODE_TITLE ?? defaultCategoryTerm;
 const defaultPrisonGroups = [
   {
@@ -157,6 +159,23 @@ export function deleteTemporaryDrupalUser(username: string): void {
   runDrush(['user:cancel', username, '--delete-content', '--yes']);
 }
 
+export function describeTermsByName(name: string): string {
+  const phpEval = [
+    `$terms = \\Drupal::entityTypeManager()->getStorage("taxonomy_term")->loadByProperties(["name" => ${phpSingleQuoted(name)}]);`,
+    '$out = [];',
+    'foreach ($terms as $t) {',
+    '  $out[] = ["id" => $t->id(), "vid" => $t->bundle(), "status" => $t->isPublished(), "lang" => $t->language()->getId(), "parents" => array_column($t->get("parent")->getValue(), "target_id")];',
+    '}',
+    'print(json_encode($out));',
+  ].join(' ');
+
+  try {
+    return runDrush(['php:eval', phpEval]).trim();
+  } catch (error) {
+    return `unavailable: ${error instanceof Error ? error.message.slice(0, 200) : String(error)}`;
+  }
+}
+
 export function ensureE2ETaxonomyTerms(): void {
   if (taxonomySeededForSession) {
     return;
@@ -210,11 +229,19 @@ export function ensureE2ETaxonomyTerms(): void {
     '  }',
     '}',
     '$termIds = [];',
+    '$categoryParents = $storage->loadByProperties(["vid" => "moj_categories", "name" => "Playwright E2E parent category"]);',
+    '$categoryParent = $categoryParents ? reset($categoryParents) : \\Drupal\\taxonomy\\Entity\\Term::create(["vid" => "moj_categories", "name" => "Playwright E2E parent category"]);',
+    'if ($categoryParent->isNew()) {',
+    '  $categoryParent->save();',
+    '}',
     'foreach ($map as $vid => $name) {',
     '  $existing = $storage->loadByProperties(["vid" => $vid, "name" => $name]);',
     '  if (empty($existing)) {',
     '    $term = \\Drupal\\taxonomy\\Entity\\Term::create(["vid" => $vid, "name" => $name]);',
-    '    if (!empty($adultMaleTid) && $term->hasField("field_prisons")) {',
+    '    if ($vid === "moj_categories") {',
+    '      $term->set("parent", [["target_id" => $categoryParent->id()]]);',
+    '    }',
+    '    if ($vid === "series" && !empty($adultMaleTid) && $term->hasField("field_prisons")) {',
     '      $term->set("field_prisons", [["target_id" => $adultMaleTid]]);',
     '    }',
     '    $term->save();',
@@ -222,12 +249,31 @@ export function ensureE2ETaxonomyTerms(): void {
     '  }',
     '  else {',
     '    $existingTerm = reset($existing);',
-    '    if (!empty($adultMaleTid) && $existingTerm->hasField("field_prisons") && $existingTerm->get("field_prisons")->isEmpty()) {',
+    '    if ($vid === "moj_categories") {',
+    '      $changed = FALSE;',
+    '      if ((int) ($existingTerm->get("parent")->target_id ?? 0) === 0) {',
+    '        $existingTerm->set("parent", [["target_id" => $categoryParent->id()]]);',
+    '        $changed = TRUE;',
+    '      }',
+    '      if ($existingTerm->hasField("field_prisons") && !$existingTerm->get("field_prisons")->isEmpty()) {',
+    '        $existingTerm->set("field_prisons", []);',
+    '        $changed = TRUE;',
+    '      }',
+    '      if ($changed) {',
+    '        $existingTerm->save();',
+    '      }',
+    '    }',
+    '    elseif ($vid === "series" && !empty($adultMaleTid) && $existingTerm->hasField("field_prisons") && $existingTerm->get("field_prisons")->isEmpty()) {',
     '      $existingTerm->set("field_prisons", [["target_id" => $adultMaleTid]]);',
     '      $existingTerm->save();',
     '    }',
     '    $termIds[$vid] = (int) $existingTerm->id();',
     '  }',
+    '}',
+    `$seedPrisonTerm(${phpSingleQuoted(defaultPrisonOwnerTerm)}, $adultMaleTid);`,
+    `$topicName = ${phpSingleQuoted(defaultTopicTerm)};`,
+    'if (empty($storage->loadByProperties(["vid" => "topics", "name" => $topicName]))) {',
+    '  \\Drupal\\taxonomy\\Entity\\Term::create(["vid" => "topics", "name" => $topicName])->save();',
     '}',
     `$seedTitle = ${phpSingleQuoted(defaultSeedNodeTitle)};`,
     '$nodeStorage = \\Drupal::entityTypeManager()->getStorage("node");',
@@ -260,6 +306,35 @@ export function ensureE2ETaxonomyTerms(): void {
     '    $existingNode->save();',
     '  }',
     '}',
+    '$seedSortedSeries = function (string $name, string $sortBy, int $categoryTid) use ($storage, $nodeStorage, $termIds, $adultMaleTid): void {',
+    '  $found = $storage->loadByProperties(["vid" => "series", "name" => $name]);',
+    '  $series = $found ? reset($found) : \\Drupal\\taxonomy\\Entity\\Term::create(["vid" => "series", "name" => $name]);',
+    '  $series->set("field_sort_by", $sortBy);',
+    '  $series->set("field_category", [["target_id" => $categoryTid]]);',
+    '  if ($series->hasField("field_prisons")) {',
+    '    $series->set("field_prisons", [["target_id" => $adultMaleTid]]);',
+    '  }',
+    '  $series->save();',
+    '  $title = "Playwright seed " . $name;',
+    '  if (empty($nodeStorage->loadByProperties(["type" => "page", "title" => $title]))) {',
+    '    $node = \\Drupal\\node\\Entity\\Node::create([',
+    '      "type" => "page",',
+    '      "title" => $title,',
+    '      "status" => 1,',
+    '      "uid" => 1,',
+    '      "field_summary" => [["value" => "Playwright seed summary"]],',
+    '      "body" => [["value" => "Playwright seed body", "format" => "basic_html"]],',
+    '      "field_moj_top_level_categories" => [["target_id" => $termIds["moj_categories"]]],',
+    '      "field_moj_series" => [["target_id" => $series->id()]],',
+    '    ]);',
+    '    if ($node->hasField("field_prisons")) {',
+    '      $node->set("field_prisons", [["target_id" => $adultMaleTid]]);',
+    '    }',
+    '    $node->save();',
+    '  }',
+    '};',
+    `$seedSortedSeries(${phpSingleQuoted(episodeSortedSeries)}, "season_and_episode_asc", (int) $termIds["moj_categories"]);`,
+    `$seedSortedSeries(${phpSingleQuoted(releaseDateSortedSeries)}, "release_date_desc", (int) $categoryParent->id());`,
     'print("ok");',
   ].join(' ');
 

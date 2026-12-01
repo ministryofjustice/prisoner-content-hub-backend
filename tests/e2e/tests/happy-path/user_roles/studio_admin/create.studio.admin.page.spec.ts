@@ -1,11 +1,11 @@
 import { test } from '@playwright/test';
-import { createStepRunner } from '../../../helpers/stepScreenshots';
+import { createStepRunner } from '../../../../helpers/stepScreenshots';
 import {
   loginViaUi,
   runWithTemporaryUser,
-} from '../../../actions/authActions';
-import { BasicPageCreationPOM } from '../../../pages/nodeCreation/BasicPageCreationPOM';
-import { appSettings } from '../../../config/appSettings';
+} from '../../../../actions/authActions';
+import { BasicPageCreationPOM } from '../../../../pages/nodeCreation/BasicPageCreationPOM';
+import { appSettings } from '../../../../config/appSettings';
 
 const studioAdminRole = appSettings.roles.studioAdminTest;
 
