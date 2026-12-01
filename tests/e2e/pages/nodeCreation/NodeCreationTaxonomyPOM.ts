@@ -1,10 +1,10 @@
 import { expect, Locator, Page } from '@playwright/test';
 import { describeTermsByName } from '../../helpers/drupalUser';
+import { defaultSeriesTerm } from '../../fixtures/seriesFixtures';
 
 const defaultPreferredCategory = process.env.PLAYWRIGHT_E2E_CATEGORY_TERM ?? 'Animated shorts';
 const defaultPreferredPrisonOwner = process.env.PLAYWRIGHT_E2E_PRISON_OWNER_TERM ?? 'Bedford';
 const defaultPreferredTopic = process.env.PLAYWRIGHT_E2E_TOPIC_TERM ?? 'Appeals';
-const defaultPreferredSeries = process.env.PLAYWRIGHT_E2E_SERIES_TERM ?? defaultPreferredCategory;
 const categoryFieldId = '#edit-field-moj-top-level-categories';
 const topicFieldId = '#edit-field-topics';
 const seriesFieldId = '#edit-field-moj-series';
@@ -54,7 +54,7 @@ export class NodeCreationTaxonomyPOM {
     return this.tagifyRemoveButton(topicFieldId, preferredValue);
   }
 
-  seriesRemoveButton(preferredValue = defaultPreferredSeries): Locator {
+  seriesRemoveButton(preferredValue = defaultSeriesTerm): Locator {
     return this.tagifyRemoveButton(seriesFieldId, preferredValue);
   }
 
@@ -144,7 +144,7 @@ export class NodeCreationTaxonomyPOM {
     await this.removeTagifyValue(this.topicRemoveButton(preferredValue));
   }
 
-  async selectSeriesRemoveButton(preferredValue = defaultPreferredSeries): Promise<void> {
+  async selectSeriesRemoveButton(preferredValue = defaultSeriesTerm): Promise<void> {
     await this.removeTagifyValue(this.seriesRemoveButton(preferredValue));
   }
 

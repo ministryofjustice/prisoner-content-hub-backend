@@ -1,3 +1,4 @@
+export const defaultSeriesTerm = process.env.PLAYWRIGHT_E2E_SERIES_TERM ?? '#AskNasa';
 export const episodeSortedSeries = process.env.PLAYWRIGHT_E2E_EPISODE_SERIES_TERM ?? 'Playwright E2E Episode Series';
 export const releaseDateSortedSeries = process.env.PLAYWRIGHT_E2E_RELEASE_DATE_SERIES_TERM ?? 'Playwright E2E Release Date Series';
 export const parentCategory = 'Playwright E2E parent category';

@@ -1,7 +1,8 @@
 import { Locator } from '@playwright/test';
 import { BasicPageCreationPOM } from '../pages/nodeCreation/BasicPageCreationPOM';
+import { defaultSeriesTerm } from './seriesFixtures';
 
-export interface TaxonomyFixures {
+export interface TaxonomyFixtures {
   name: string;
   term: string;
   field: (basicPage: BasicPageCreationPOM) => Locator;
@@ -12,9 +13,8 @@ export interface TaxonomyFixures {
 const categoryTerm = process.env.PLAYWRIGHT_E2E_CATEGORY_TERM ?? 'Animated shorts';
 const prisonOwnerTerm = process.env.PLAYWRIGHT_E2E_PRISON_OWNER_TERM ?? 'Bedford';
 const topicTerm = process.env.PLAYWRIGHT_E2E_TOPIC_TERM ?? 'Appeals';
-const seriesTerm = process.env.PLAYWRIGHT_E2E_SERIES_TERM ?? categoryTerm;
 
-export const taxonomyFixtures: TaxonomyFixures[] = [
+export const taxonomyFixtures: TaxonomyFixtures[] = [
   {
     name: 'Category',
     term: categoryTerm,
@@ -38,9 +38,9 @@ export const taxonomyFixtures: TaxonomyFixures[] = [
   },
   {
     name: 'Series',
-    term: seriesTerm,
+    term: defaultSeriesTerm,
     field: (basicPage) => basicPage.seriesField(),
-    select: (basicPage) => basicPage.selectSeries(seriesTerm),
+    select: (basicPage) => basicPage.selectSeries(defaultSeriesTerm),
     remove: (basicPage) => basicPage.selectSeriesRemoveButton(),
   },
 ];

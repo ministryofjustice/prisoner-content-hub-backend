@@ -2,7 +2,7 @@
 
 import { execSync } from 'child_process';
 import { randomUUID } from 'crypto';
-import { episodeSortedSeries, releaseDateSortedSeries } from '../fixtures/seriesFixtures';
+import { defaultSeriesTerm, episodeSortedSeries, releaseDateSortedSeries } from '../fixtures/seriesFixtures';
 
 export interface TemporaryUser {
   username: string;
@@ -13,7 +13,6 @@ export type DrupalRoleInput = string | string[];
 
 let taxonomySeededForSession = false;
 const defaultCategoryTerm = process.env.PLAYWRIGHT_E2E_CATEGORY_TERM ?? 'Animated shorts';
-const defaultSeriesTerm = process.env.PLAYWRIGHT_E2E_SERIES_TERM ?? defaultCategoryTerm;
 const defaultTopicTerm = process.env.PLAYWRIGHT_E2E_TOPIC_TERM ?? 'Appeals';
 const defaultPrisonOwnerTerm = process.env.PLAYWRIGHT_E2E_PRISON_OWNER_TERM ?? 'Bedford';
 const defaultSeedNodeTitle = process.env.PLAYWRIGHT_E2E_SEED_NODE_TITLE ?? defaultCategoryTerm;
