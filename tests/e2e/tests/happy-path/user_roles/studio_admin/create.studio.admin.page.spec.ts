@@ -5,7 +5,7 @@ import {
   runWithTemporaryUser,
 } from '../../../../actions/authActions';
 import { appSettings } from '../../../../config/appSettings';
-import { NodeCreationFormPOM } from '../../../../pages/nodeCreation/NodeCreationFormPOM';
+import { BasicPageCreationPOM } from '../../../../pages/nodeCreation/BasicPageCreationPOM';
 
 const studioAdminRole = appSettings.roles.studioAdminTest;
 
@@ -16,7 +16,7 @@ test.describe('studio admin role', () => {
     const runStep = createStepRunner(page, testInfo);
 
     await runWithTemporaryUser(studioAdminRole, async (user) => {
-      const basicPage = new NodeCreationFormPOM(page);
+      const basicPage = new BasicPageCreationPOM(page);
 
       await loginViaUi(page, user.username, user.password, runStep);
 
@@ -33,7 +33,7 @@ test.describe('studio admin role', () => {
     const uniqueBody = `Created by studio admin at ${new Date().toISOString()}`;
 
     await runWithTemporaryUser(studioAdminRole, async (user) => {
-      const basicPage = new NodeCreationFormPOM(page);
+      const basicPage = new BasicPageCreationPOM(page);
 
       await loginViaUi(page, user.username, user.password, runStep);
 
