@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { createStepRunner } from '../../../helpers/stepScreenshots';
+import { createStepRunner } from '../../../../helpers/stepScreenshots';
 import {
   loginViaUi,
   runWithTemporaryUser,
-} from '../../../actions/authActions';
-import { NodeCreationFormPOM } from '../../../pages/nodeCreation/NodeCreationFormPOM';
-import { appSettings } from '../../../config/appSettings';
-import { taxonomyFixtures } from '../../../fixtures/taxonomyFixures';
+} from '../../../../actions/authActions';
+import { BasicPageCreationPOM } from '../../../../pages/nodeCreation/BasicPageCreationPOM';
+import { appSettings } from '../../../../config/appSettings';
+import { taxonomyFixtures } from '../../../../fixtures/taxonomyFixtures';
 
 const loginRole = appSettings.roles.lcmTest;
 
@@ -17,7 +17,7 @@ test.describe('basic page create', () => {
     const runStep = createStepRunner(page, testInfo);
 
     await runWithTemporaryUser(loginRole, async (user) => {
-      const basicPage = new NodeCreationFormPOM(page);
+      const basicPage = new BasicPageCreationPOM(page);
 
       await loginViaUi(page, user.username, user.password, runStep);
 
@@ -34,7 +34,7 @@ test.describe('basic page create', () => {
     const uniqueBody = `Created by Playwright at ${new Date().toISOString()}`;
 
     await runWithTemporaryUser(loginRole, async (user) => {
-      const basicPage = new NodeCreationFormPOM(page);
+      const basicPage = new BasicPageCreationPOM(page);
 
       await loginViaUi(page, user.username, user.password, runStep);
 
@@ -63,7 +63,7 @@ test.describe('basic page create', () => {
     test(`local content manager can select and remove ${taxonomyFixture.name}`, async ({ page }, testInfo) => {
       const runStep = createStepRunner(page, testInfo);
       await runWithTemporaryUser(loginRole, async (user) => {
-        const basicPage = new NodeCreationFormPOM(page);
+        const basicPage = new BasicPageCreationPOM(page);
         await loginViaUi(page, user.username, user.password, runStep);
         await basicPage.expectCreatePageAccessible();
 

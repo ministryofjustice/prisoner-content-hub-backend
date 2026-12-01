@@ -1,13 +1,13 @@
 import { expect, test } from '@playwright/test';
-import { createStepRunner } from '../../../helpers/stepScreenshots';
+import { createStepRunner } from '../../../../helpers/stepScreenshots';
 import {
   loginViaUi,
   runWithTemporaryUser,
-} from '../../../actions/authActions';
-import { NodeCreationFormPOM } from '../../../pages/nodeCreation/NodeCreationFormPOM';
-import { PdfPageCreationPOM } from '../../../pages/nodeCreation/PdfPageCreationPOM';
-import { UrgentBannerCreationPOM } from '../../../pages/nodeCreation/UrgentBannerCreationPOM';
-import { appSettings } from '../../../config/appSettings';
+} from '../../../../actions/authActions';
+import { BasicPageCreationPOM } from '../../../../pages/nodeCreation/BasicPageCreationPOM';
+import { PdfPageCreationPOM } from '../../../../pages/nodeCreation/PdfPageCreationPOM';
+import { UrgentBannerCreationPOM } from '../../../../pages/nodeCreation/UrgentBannerCreationPOM';
+import { appSettings } from '../../../../config/appSettings';
 
 const loginRole = appSettings.roles.lcmTest;
 
@@ -22,7 +22,7 @@ test.describe('content listing', () => {
     const uniqueBody = `Created by Playwright at ${new Date().toISOString()}`;
 
     await runWithTemporaryUser(loginRole, async (user) => {
-      const basicPage = new NodeCreationFormPOM(page);
+      const basicPage = new BasicPageCreationPOM(page);
 
       await loginViaUi(page, user.username, user.password, runStep);
 
@@ -99,7 +99,7 @@ test.describe('content listing', () => {
 
       await runStep('upload PDF file', async () => {
         const path = require('path');
-        const testFilePath = path.resolve(__dirname, '../../../fixtures/test-file.pdf');
+        const testFilePath = path.resolve(__dirname, '../../../../fixtures/test-file.pdf');
         await pdfPage.uploadPdfFile(testFilePath);
       });
 

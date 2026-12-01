@@ -1,11 +1,11 @@
 import { test } from '@playwright/test';
-import { createStepRunner } from '../../helpers/stepScreenshots';
+import { createStepRunner } from '../../../helpers/stepScreenshots';
 import {
   expectAuthenticatedSessionCookie,
   loginViaUi,
   runWithTemporaryUser,
-} from '../../actions/authActions';
-import { appSettings } from '../../config/appSettings';
+} from '../../../actions/authActions';
+import { appSettings } from '../../../config/appSettings';
 
 test.describe('Drupal Login Page', () => {
   test.describe.configure({ mode: 'serial' });

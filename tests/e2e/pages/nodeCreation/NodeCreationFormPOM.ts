@@ -99,8 +99,8 @@ export class NodeCreationFormPOM {
     await this.taxonomy.selectTopicRemoveButton();
   }
 
-  async selectSeriesRemoveButton(): Promise<void> {
-    await this.taxonomy.selectSeriesRemoveButton();
+  async selectSeriesRemoveButton(preferredValue?: string): Promise<void> {
+    await this.taxonomy.selectSeriesRemoveButton(preferredValue);
   }
 
   detailsSummary(label: string): Locator {
@@ -205,6 +205,33 @@ export class NodeCreationFormPOM {
     if ((await unpublishOnDateField.count()) > 0) {
       await unpublishOnDateField.fill(date);
     }
+  }
+
+  async fillSeasonAndEpisode(season: string, episode: string): Promise<void> {
+    await this.seasonField().fill(season);
+    await this.episodeField().fill(episode);
+  }
+
+  async fillReleaseDate(date: string): Promise<void> {
+    await this.releaseDateField().fill(date);
+  }
+
+  moderationStateField(): Locator {
+    return this.page.locator('#edit-moderation-state-0-state');
+  }
+
+  async selectModerationState(state: 'draft' | 'published' | 'unpublished'): Promise<void> {
+    await this.moderationStateField().selectOption(state);
+  }
+
+  async expectEpisodeFieldsVisible(visible: boolean): Promise<void> {
+    const assertState = visible ? (locator: Locator) => expect(locator).toBeVisible() : (locator: Locator) => expect(locator).toBeHidden();
+    await assertState(this.seasonField());
+    await assertState(this.episodeField());
+  }
+
+  async expectReleaseDateVisible(visible: boolean): Promise<void> {
+    await (visible ? expect(this.releaseDateField()).toBeVisible() : expect(this.releaseDateField()).toBeHidden());
   }
 
   async uploadPdfFile(filePath: string): Promise<void> {

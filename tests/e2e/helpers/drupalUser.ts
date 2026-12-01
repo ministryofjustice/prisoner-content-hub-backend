@@ -2,6 +2,7 @@
 
 import { execSync } from 'child_process';
 import { randomUUID } from 'crypto';
+import { episodeSortedSeries, releaseDateSortedSeries } from '../fixtures/seriesFixtures';
 
 export interface TemporaryUser {
   username: string;
@@ -306,6 +307,35 @@ export function ensureE2ETaxonomyTerms(): void {
     '    $existingNode->save();',
     '  }',
     '}',
+    '$seedSortedSeries = function (string $name, string $sortBy, int $categoryTid) use ($storage, $nodeStorage, $termIds, $adultMaleTid): void {',
+    '  $found = $storage->loadByProperties(["vid" => "series", "name" => $name]);',
+    '  $series = $found ? reset($found) : \\Drupal\\taxonomy\\Entity\\Term::create(["vid" => "series", "name" => $name]);',
+    '  $series->set("field_sort_by", $sortBy);',
+    '  $series->set("field_category", [["target_id" => $categoryTid]]);',
+    '  if ($series->hasField("field_prisons")) {',
+    '    $series->set("field_prisons", [["target_id" => $adultMaleTid]]);',
+    '  }',
+    '  $series->save();',
+    '  $title = "Playwright seed " . $name;',
+    '  if (empty($nodeStorage->loadByProperties(["type" => "page", "title" => $title]))) {',
+    '    $node = \\Drupal\\node\\Entity\\Node::create([',
+    '      "type" => "page",',
+    '      "title" => $title,',
+    '      "status" => 1,',
+    '      "uid" => 1,',
+    '      "field_summary" => [["value" => "Playwright seed summary"]],',
+    '      "body" => [["value" => "Playwright seed body", "format" => "basic_html"]],',
+    '      "field_moj_top_level_categories" => [["target_id" => $termIds["moj_categories"]]],',
+    '      "field_moj_series" => [["target_id" => $series->id()]],',
+    '    ]);',
+    '    if ($node->hasField("field_prisons")) {',
+    '      $node->set("field_prisons", [["target_id" => $adultMaleTid]]);',
+    '    }',
+    '    $node->save();',
+    '  }',
+    '};',
+    `$seedSortedSeries(${phpSingleQuoted(episodeSortedSeries)}, "season_and_episode_asc", (int) $termIds["moj_categories"]);`,
+    `$seedSortedSeries(${phpSingleQuoted(releaseDateSortedSeries)}, "release_date_desc", (int) $categoryParent->id());`,
     'print("ok");',
   ].join(' ');
 

@@ -1,11 +1,11 @@
 import { test } from '@playwright/test';
-import { createStepRunner } from '../../../helpers/stepScreenshots';
+import { createStepRunner } from '../../../../helpers/stepScreenshots';
 import {
   loginViaUi,
   runWithTemporaryUser,
-} from '../../../actions/authActions';
-import { NodeCreationFormPOM } from '../../../pages/nodeCreation/NodeCreationFormPOM';
-import { appSettings } from '../../../config/appSettings';
+} from '../../../../actions/authActions';
+import { BasicPageCreationPOM } from '../../../../pages/nodeCreation/BasicPageCreationPOM';
+import { appSettings } from '../../../../config/appSettings';
 
 const commsHqRole = appSettings.roles.commsLiveServiceHq;
 const accessRole = appSettings.roles.accessTest;
@@ -18,7 +18,7 @@ test.describe('comms live service HQ role', () => {
     const runStep = createStepRunner(page, testInfo);
 
     await runWithTemporaryUser(commsHqCombinedRoles, async (user) => {
-      const basicPage = new NodeCreationFormPOM(page);
+      const basicPage = new BasicPageCreationPOM(page);
 
       await loginViaUi(page, user.username, user.password, runStep);
 
@@ -35,7 +35,7 @@ test.describe('comms live service HQ role', () => {
     const uniqueBody = `Created by comms HQ at ${new Date().toISOString()}`;
 
     await runWithTemporaryUser(commsHqCombinedRoles, async (user) => {
-      const basicPage = new NodeCreationFormPOM(page);
+      const basicPage = new BasicPageCreationPOM(page);
 
       await loginViaUi(page, user.username, user.password, runStep);
 

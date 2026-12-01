@@ -1,12 +1,12 @@
 import { Locator } from '@playwright/test';
-import { NodeCreationFormPOM } from '../pages/nodeCreation/NodeCreationFormPOM';
+import { BasicPageCreationPOM } from '../pages/nodeCreation/BasicPageCreationPOM';
 
 export interface TaxonomyFixures {
   name: string;
   term: string;
-  field: (basicPage: NodeCreationFormPOM) => Locator;
-  select: (basicPage: NodeCreationFormPOM) => Promise<void>;
-  remove: (basicPage: NodeCreationFormPOM) => Promise<void>;
+  field: (basicPage: BasicPageCreationPOM) => Locator;
+  select: (basicPage: BasicPageCreationPOM) => Promise<void>;
+  remove: (basicPage: BasicPageCreationPOM) => Promise<void>;
 }
 
 const categoryTerm = process.env.PLAYWRIGHT_E2E_CATEGORY_TERM ?? 'Animated shorts';

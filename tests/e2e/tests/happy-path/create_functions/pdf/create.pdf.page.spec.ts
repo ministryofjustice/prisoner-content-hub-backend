@@ -1,12 +1,12 @@
 import path from 'path';
 import { test } from '@playwright/test';
-import { createStepRunner } from '../../../helpers/stepScreenshots';
+import { createStepRunner } from '../../../../helpers/stepScreenshots';
 import {
   loginViaUi,
   runWithTemporaryUser,
-} from '../../../actions/authActions';
-import { PdfPageCreationPOM } from '../../../pages/nodeCreation/PdfPageCreationPOM';
-import { appSettings } from '../../../config/appSettings';
+} from '../../../../actions/authActions';
+import { PdfPageCreationPOM } from '../../../../pages/nodeCreation/PdfPageCreationPOM';
+import { appSettings } from '../../../../config/appSettings';
 
 const loginRole = appSettings.roles.lcmTest;
 
@@ -33,7 +33,7 @@ test.describe('PDF create page', () => {
       });
 
       await runStep('upload PDF file', async () => {
-        const testFilePath = path.resolve(__dirname, '../../../fixtures/test-file.pdf');
+        const testFilePath = path.resolve(__dirname, '../../../../fixtures/test-file.pdf');
         await pdfPage.uploadPdfFile(testFilePath);
       });
 
