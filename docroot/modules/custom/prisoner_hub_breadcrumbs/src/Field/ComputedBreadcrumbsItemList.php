@@ -24,7 +24,6 @@ class ComputedBreadcrumbsItemList extends FieldItemList implements RefinableCach
    * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
    */
   protected function computeValue() {
-    // @todo computed_breadcrumbs module doesn't reset this. Why?
     $this->list = [];
 
     $entity = $this->getEntity();
