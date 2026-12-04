@@ -1,5 +1,4 @@
 import { expect, Locator, Page } from '@playwright/test';
-import { describeTermsByName } from '../../helpers/drupalUser';
 import { defaultSeriesTerm } from '../../fixtures/seriesFixtures';
 
 const defaultPreferredCategory = process.env.PLAYWRIGHT_E2E_CATEGORY_TERM ?? 'Animated shorts';
@@ -106,10 +105,9 @@ export class NodeCreationTaxonomyPOM {
       throw new Error(
         `Tagify field ${fieldId} did not serialize "${preferredValue}". ` +
         `Input value: ${await this.page.locator(fieldId).inputValue()}. ` +
-        `Tags: ${await wrapper.evaluate((element) => element.outerHTML)}. ` +
+        `Tags: ${await wrapper.innerHTML()}. ` +
         `Page errors: ${JSON.stringify(this.pageErrors)}. ` +
-        `Autocomplete responses: ${JSON.stringify(this.autocompleteResponses.slice(-5))}. ` +
-        `Terms named "${preferredValue}" in database: ${describeTermsByName(preferredValue)}`
+        `Autocomplete responses: ${JSON.stringify(this.autocompleteResponses.slice(-5))}`
       );
     }
 
