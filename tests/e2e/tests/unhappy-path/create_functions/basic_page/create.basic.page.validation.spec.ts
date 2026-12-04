@@ -35,32 +35,9 @@ test.describe('create page validation warnings', () => {
           contentType: 'text/plain',
         });
 
-        const requiredWarnings = await page.evaluate(() => {
-          const titleField = document.querySelector('#edit-title-0-value, input[name="title[0][value]"]');
-          const summaryField = document.querySelector('#edit-field-summary-0-value, textarea[name="field_summary[0][value]"]');
-
-          function warningFor(element: Element | null): string {
-            if (!element) {
-              return '';
-            }
-
-            if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) {
-              return element.validationMessage;
-            }
-
-            return '';
-          }
-
-          return {
-            title: warningFor(titleField),
-            summary: warningFor(summaryField),
-          };
-        });
-
-        expect(requiredWarnings.title).not.toEqual('');
-        expect(requiredWarnings.summary).not.toEqual('');
-        expect(requiredWarnings.title).toMatch(/please fill out this field\.?/i);
-        expect(requiredWarnings.summary).toMatch(/please fill out this field\.?/i);
+        const requiredMessage = 'Please fill out this field.';
+        await expect(basicPage.titleField()).toHaveJSProperty('validationMessage', requiredMessage);
+        await expect(basicPage.summaryField()).toHaveJSProperty('validationMessage', requiredMessage);
       });
     });
   });
