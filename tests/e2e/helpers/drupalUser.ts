@@ -2,6 +2,8 @@
 
 import { execSync } from 'child_process';
 import { randomUUID } from 'crypto';
+import { readFileSync } from 'fs';
+import { resolve } from 'path';
 import { defaultSeriesTerm, episodeSortedSeries, releaseDateSortedSeries } from '../fixtures/seriesFixtures';
 
 export interface TemporaryUser {
@@ -77,6 +79,16 @@ function runDrush(args: string[]): string {
   return execSync(command, {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
+  });
+}
+
+function runDrushScript(scriptPath: string, args: string[]): string {
+  const script = readFileSync(scriptPath, 'utf8').replace(/^<\?php\s*/, '');
+  const command = `${drushCommand} ${['php:script', '-', '--', ...args].map(quote).join(' ')}`;
+  return execSync(command, {
+    encoding: 'utf8',
+    input: script,
+    stdio: ['pipe', 'pipe', 'pipe'],
   });
 }
 
@@ -171,6 +183,6 @@ export function ensureE2ETaxonomyTerms(): void {
     prisonGroups: defaultPrisonGroups,
   };
 
-  runDrushWithRetry(['php:script', 'tests/e2e/fixtures/seed-taxonomy.php', JSON.stringify(fixtures)]);
+  runDrushScript(resolve(__dirname, '../fixtures/seed-taxonomy.php'), [JSON.stringify(fixtures)]);
   taxonomySeededForSession = true;
 }
