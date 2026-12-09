@@ -1,7 +1,7 @@
 /// <reference types="node" />
 
 import { randomUUID } from 'crypto';
-import { runDrushPhpScript } from '../helpers/drupalUser';
+import { runDrushScript } from '../helpers/drupalUser';
 
 export interface ApiFixtureSpec {
   categories?: Record<string, string>;
@@ -45,11 +45,11 @@ export function createApiFixturePrefix(label: string): string {
 }
 
 export function createApiFixture(spec: ApiFixtureSpec): ApiFixture {
-  return JSON.parse(runDrushPhpScript(apiFixtureScript, ['create', JSON.stringify(spec)])) as ApiFixture;
+  return JSON.parse(runDrushScript(apiFixtureScript, ['create', JSON.stringify(spec)])) as ApiFixture;
 }
 
 export function cleanupApiFixture(fixture: ApiFixture): void {
-  runDrushPhpScript(apiFixtureScript, ['cleanup', JSON.stringify({ nodeIds: fixture.nodeIds, termIds: fixture.termIds })]);
+  runDrushScript(apiFixtureScript, ['cleanup', JSON.stringify({ nodeIds: fixture.nodeIds, termIds: fixture.termIds })]);
 }
 
 export async function withApiFixture<T>(spec: ApiFixtureSpec, action: (fixture: ApiFixture) => Promise<T>): Promise<T> {
@@ -62,10 +62,10 @@ export async function withApiFixture<T>(spec: ApiFixtureSpec, action: (fixture: 
 }
 
 export async function withAnonymousApiTestAccess<T>(action: () => Promise<T>): Promise<T> {
-  const permissionState = JSON.parse(runDrushPhpScript(apiFixtureScript, ['grant-anonymous-access'])) as { hadPermission: boolean };
+  const permissionState = JSON.parse(runDrushScript(apiFixtureScript, ['grant-anonymous-access'])) as { hadPermission: boolean };
   try {
     return await action();
   } finally {
-    runDrushPhpScript(apiFixtureScript, ['restore-anonymous-access', JSON.stringify(permissionState)]);
+    runDrushScript(apiFixtureScript, ['restore-anonymous-access', JSON.stringify(permissionState)]);
   }
 }

@@ -86,7 +86,7 @@ function runDrush(args: string[]): string {
   });
 }
 
-export function runDrushPhpScript(scriptName: string, args: string[]): string {
+export function runDrushScript(scriptName: string, args: string[]): string {
   const scriptPath = resolve(__dirname, '../fixtures', scriptName);
   const script = readFileSync(scriptPath, 'utf8').replace(/^<\?php\s*/, '');
   const command = `${drushCommand} ${['php:script', '-', '--', ...args].map(quote).join(' ')}`;
@@ -204,6 +204,6 @@ export function ensureE2ETaxonomyTerms(): void {
     releaseDateSeries: releaseDateSortedSeries,
     prisonGroups: defaultPrisonGroups,
   };
-  runDrushPhpScript('seed-taxonomy.php', [JSON.stringify(fixtures)]);
+  runDrushScript('seed-taxonomy.php', [JSON.stringify(fixtures)]);
   taxonomySeededForSession = true;
 }
