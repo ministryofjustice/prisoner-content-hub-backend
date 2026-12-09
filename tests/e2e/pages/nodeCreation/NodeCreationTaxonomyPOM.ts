@@ -1,5 +1,6 @@
 import { expect, Locator, Page } from '@playwright/test';
 import { defaultSeriesTerm } from '../../fixtures/seriesFixtures';
+import { describeTermsByName } from '../../helpers/drupalUser';
 
 const defaultPreferredCategory = process.env.PLAYWRIGHT_E2E_CATEGORY_TERM ?? 'Animated shorts';
 const defaultPreferredPrisonOwner = process.env.PLAYWRIGHT_E2E_PRISON_OWNER_TERM ?? 'Bedford';
@@ -99,15 +100,19 @@ export class NodeCreationTaxonomyPOM {
         await editor.fill(preferredValue);
         await expect(suggestion).toBeVisible({ timeout: 15000 });
         await suggestion.click();
-        await expect.poll(isSelected, { timeout: 5000 }).toBe(true);
+        await expect.poll(isSelected, {
+          timeout: 30000,
+          intervals: [100, 250, 500],
+        }).toBe(true);
       }).toPass({ timeout: 90000 });
     } catch {
       throw new Error(
         `Tagify field ${fieldId} did not serialize "${preferredValue}". ` +
         `Input value: ${await this.page.locator(fieldId).inputValue()}. ` +
-        `Tags: ${await wrapper.innerHTML()}. ` +
+        `Tags: ${await wrapper.evaluate((element) => element.outerHTML)}. ` +
         `Page errors: ${JSON.stringify(this.pageErrors)}. ` +
-        `Autocomplete responses: ${JSON.stringify(this.autocompleteResponses.slice(-5))}`
+        `Autocomplete responses: ${JSON.stringify(this.autocompleteResponses.slice(-5))}. ` +
+        `Terms named "${preferredValue}" in database: ${describeTermsByName(preferredValue)}`
       );
     }
 

@@ -4,8 +4,8 @@ import {
   loginViaUi,
   runWithTemporaryUser,
 } from '../../../../actions/authActions';
-import { BasicPageCreationPOM } from '../../../../pages/nodeCreation/BasicPageCreationPOM';
 import { appSettings } from '../../../../config/appSettings';
+import { BasicPageCreationPOM } from '../../../../pages/nodeCreation/BasicPageCreationPOM';
 
 const studioAdminRole = appSettings.roles.studioAdminTest;
 

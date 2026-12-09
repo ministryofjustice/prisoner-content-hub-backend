@@ -74,6 +74,10 @@ function quote(value: string): string {
   return `'${value.replace(/'/g, `'"'"'`)}'`;
 }
 
+function phpSingleQuoted(value: string): string {
+  return `'${value.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+}
+
 function runDrush(args: string[]): string {
   const command = `${drushCommand} ${args.map(quote).join(' ')}`;
   return execSync(command, {
@@ -82,7 +86,8 @@ function runDrush(args: string[]): string {
   });
 }
 
-function runDrushScript(scriptPath: string, args: string[]): string {
+export function runDrushScript(scriptName: string, args: string[]): string {
+  const scriptPath = resolve(__dirname, '../fixtures', scriptName);
   const script = readFileSync(scriptPath, 'utf8').replace(/^<\?php\s*/, '');
   const command = `${drushCommand} ${['php:script', '-', '--', ...args].map(quote).join(' ')}`;
   return execSync(command, {
@@ -167,6 +172,23 @@ export function deleteTemporaryDrupalUser(username: string): void {
   runDrush(['user:cancel', username, '--delete-content', '--yes']);
 }
 
+export function describeTermsByName(name: string): string {
+  const phpEval = [
+    `$terms = \\Drupal::entityTypeManager()->getStorage("taxonomy_term")->loadByProperties(["name" => ${phpSingleQuoted(name)}]);`,
+    '$out = [];',
+    'foreach ($terms as $t) {',
+    '  $out[] = ["id" => $t->id(), "vid" => $t->bundle(), "status" => $t->isPublished(), "lang" => $t->language()->getId(), "parents" => array_column($t->get("parent")->getValue(), "target_id")];',
+    '}',
+    'print(json_encode($out));',
+  ].join(' ');
+
+  try {
+    return runDrush(['php:eval', phpEval]).trim();
+  } catch (error) {
+    return `unavailable: ${error instanceof Error ? error.message.slice(0, 200) : String(error)}`;
+  }
+}
+
 export function ensureE2ETaxonomyTerms(): void {
   if (taxonomySeededForSession) {
     return;
@@ -182,7 +204,6 @@ export function ensureE2ETaxonomyTerms(): void {
     releaseDateSeries: releaseDateSortedSeries,
     prisonGroups: defaultPrisonGroups,
   };
-
-  runDrushScript(resolve(__dirname, '../fixtures/seed-taxonomy.php'), [JSON.stringify(fixtures)]);
+  runDrushScript('seed-taxonomy.php', [JSON.stringify(fixtures)]);
   taxonomySeededForSession = true;
 }
