@@ -1,0 +1,126 @@
+diff --git a/core/lib/Drupal/Core/EventSubscriber/FinishResponseSubscriber.php b/core/lib/Drupal/Core/EventSubscriber/FinishResponseSubscriber.php
+index e65de55944e8f13146aeb291b02accf6b99afabb..c3b0da47f7390c476d88a0bb84090adec62caea2 100644
+--- a/core/lib/Drupal/Core/EventSubscriber/FinishResponseSubscriber.php
++++ b/core/lib/Drupal/Core/EventSubscriber/FinishResponseSubscriber.php
+@@ -16,6 +16,7 @@
+ use Symfony\Component\HttpFoundation\Response;
+ use Symfony\Component\HttpKernel\Event\ResponseEvent;
+ use Symfony\Component\HttpKernel\KernelEvents;
++use Drupal\Core\Cache\CacheBackendInterface;
+ 
+ /**
+  * Response subscriber to handle finished responses.
+@@ -251,6 +252,12 @@ protected function setResponseCacheable(Response $response, Request $request) {
+     }
+ 
+     $max_age = $this->config->get('cache.page.max_age');
++    // Respect max-age of the cacheable metadata, allowing for precise control
++    // over when cached pages should expire and be rebuilt.
++    $response_max_age = $response->getCacheableMetadata()->getCacheMaxAge();
++    if ($response_max_age !== CacheBackendInterface::CACHE_PERMANENT && $max_age > $response_max_age) {
++      $max_age = $response_max_age;
++    }
+     $response->headers->set('Cache-Control', 'public, max-age=' . $max_age);
+ 
+     // In order to support HTTP cache-revalidation, ensure that there is a
+diff --git a/core/lib/Drupal/Core/Render/RenderCache.php b/core/lib/Drupal/Core/Render/RenderCache.php
+index ed7771b804738c09e1dba7f29ff084b8d3b259ae..bb56117ef6e74ce10b3c7042a0aa395095fd2084 100644
+--- a/core/lib/Drupal/Core/Render/RenderCache.php
++++ b/core/lib/Drupal/Core/Render/RenderCache.php
+@@ -46,7 +46,18 @@ public function get(array $elements) {
+       if (!$this->isCacheableForCurrentHttpMethod($cache->tags)) {
+         return FALSE;
+       }
+-      return $cache->data;
++      $elements = $cache->data;
++      assert(is_array($elements));
++      // Recalculate max-age using the current request time.
++      // Not updating the max-age might result in stacked caches based upon this
++      // cache entry to use an outdated and incorrect expire timestamp.
++      if ($cache->expire >= 0) {
++        $max_age = max($cache->expire - $this->requestStack->getCurrentRequest()->server->get('REQUEST_TIME'), 0);
++        CacheableMetadata::createFromRenderArray($elements)
++          ->mergeCacheMaxAge($max_age)
++          ->applyTo($elements);
++      }
++      return $elements;
+     }
+     return FALSE;
+   }
+diff --git a/core/modules/dynamic_page_cache/src/EventSubscriber/DynamicPageCacheSubscriber.php b/core/modules/dynamic_page_cache/src/EventSubscriber/DynamicPageCacheSubscriber.php
+index d03bf5f304ee2b67b880169505b41ab6eb439ad1..6f8a870173c7988580292fc90dd0730746b08fa2 100644
+--- a/core/modules/dynamic_page_cache/src/EventSubscriber/DynamicPageCacheSubscriber.php
++++ b/core/modules/dynamic_page_cache/src/EventSubscriber/DynamicPageCacheSubscriber.php
+@@ -142,7 +142,15 @@ public function onRequest(RequestEvent $event) {
+     $cached = $this->cache->get(['response'], (new CacheableMetadata())->setCacheContexts($this->cacheContexts));
+     if ($cached) {
+       $response = $cached->data;
++      assert($response instanceof CacheableResponseInterface);
+       $response->headers->set(self::HEADER, 'HIT');
++      // Recalculate max-age using the current request time.
++      // Not updating the max-age might result in stacked caches based upon this
++      // cache entry to use an outdated and incorrect expire timestamp.
++      if ($cached->expire >= 0) {
++        $max_age = max($cached->expire - $request->server->get('REQUEST_TIME'), 0);
++        $response->getCacheableMetadata()->mergeCacheMaxAge($max_age);
++      }
+       $event->setResponse($response);
+     }
+   }
+diff --git a/core/modules/page_cache/src/StackMiddleware/PageCache.php b/core/modules/page_cache/src/StackMiddleware/PageCache.php
+index 3ded1364521409ad9e6040c653a50ebfd32f721a..ce84cf7fa58bff4e7bf8f03b18d3611e5bcf8b74 100644
+--- a/core/modules/page_cache/src/StackMiddleware/PageCache.php
++++ b/core/modules/page_cache/src/StackMiddleware/PageCache.php
+@@ -288,6 +288,16 @@ protected function storeResponse(Request $request, Response $response) {
+       $expire = Cache::PERMANENT;
+     }
+ 
++    // Respect max-age of the cacheable metadata, allowing for precise control
++    // over when cached pages should expire and be rebuilt, even by code that
++    // has no access to the final response (and its headers).
++    // @see https://www.drupal.org/node/2352009
++    $max_age = $response->getCacheableMetadata()->getCacheMaxAge();
++    if ($max_age !== Cache::PERMANENT) {
++      $render_expire = $request_time + $max_age;
++      $expire = $expire == Cache::PERMANENT ? $render_expire : min($expire, $render_expire);
++    }
++
+     if ($expire === Cache::PERMANENT || $expire > $request_time) {
+       $tags = $response->getCacheableMetadata()->getCacheTags();
+       $this->set($request, $response, $expire, $tags);
+diff --git a/core/modules/page_cache/tests/src/Functional/PageCacheTest.php b/core/modules/page_cache/tests/src/Functional/PageCacheTest.php
+index 7000563bade5108b3fe7dc7d41995e18752081af..b8a773dfaed3d585e495a066a3c17c9818c48129 100644
+--- a/core/modules/page_cache/tests/src/Functional/PageCacheTest.php
++++ b/core/modules/page_cache/tests/src/Functional/PageCacheTest.php
+@@ -302,11 +302,11 @@ protected function testPageCacheHeaders(): void {
+     $this->assertSession()->responseHeaderEquals('Expires', 'Sun, 19 Nov 1978 05:00:00 GMT');
+     $this->assertSession()->responseHeaderEquals('Foo', 'bar');
+ 
+-    // Until bubbling of max-age up to the response is supported, verify that
+-    // a custom #cache max-age set on an element does not affect page max-age.
++    // Verify that a custom #cache max-age set on an element affects page
++    // max-age.
+     $this->drupalLogout();
+     $this->drupalGet('system-test/cache_max_age_page');
+-    $this->assertCacheMaxAge(300);
++    $this->assertCacheMaxAge(90);
+   }
+ 
+   /**
+diff --git a/core/modules/rest/tests/src/Functional/EntityResource/EntityResourceTestBase.php b/core/modules/rest/tests/src/Functional/EntityResource/EntityResourceTestBase.php
+index e7031ec2879c108f3a23aa56bdf82824b4c831a8..a5b2167ed971afd80c04dca64dc07c305f27b164 100644
+--- a/core/modules/rest/tests/src/Functional/EntityResource/EntityResourceTestBase.php
++++ b/core/modules/rest/tests/src/Functional/EntityResource/EntityResourceTestBase.php
+@@ -590,9 +590,10 @@ protected function doTestGet(): void {
+     $response = $this->request('GET', $url, $request_options);
+     $this->assertSame($expected_response_status_code, $response->getStatusCode());
+     $this->assertSame(['text/html; charset=utf-8'], $response->getHeader('Content-Type'));
+-    $dynamic_page_sub_request_status = static::$auth ? 'HIT' : 'MISS';
++    $dynamic_page_sub_request_status = static::$auth || !$has_canonical_url ? 'HIT' : 'MISS';
+     $this->assertSame(["UNCACHEABLE ($expected_response_status_code, sub-request: $dynamic_page_sub_request_status)"], $response->getHeader('X-Drupal-Dynamic-Cache'));
+-    $this->assertSame(static::$auth ? ['UNCACHEABLE (request policy)'] : ['HIT'], $response->getHeader('X-Drupal-Cache'));
++    $page_cache_status = $has_canonical_url ? 'HIT' : 'MISS';
++    $this->assertSame(static::$auth ? ['UNCACHEABLE (request policy)'] : [$page_cache_status], $response->getHeader('X-Drupal-Cache'));
+ 
+     // DX: 403 because unauthorized.
+     $url->setOption('query', ['_format' => static::$format]);

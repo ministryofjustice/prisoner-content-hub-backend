@@ -1,0 +1,66 @@
+import { expect, Locator, Page } from '@playwright/test';
+
+export interface ListingRowExpectation {
+  type?: string;
+  status?: string;
+  series?: string;
+}
+
+export class ContentListingPOM {
+  constructor(private readonly page: Page) {}
+
+  async goto(): Promise<void> {
+    await this.page.goto('/admin/content');
+    await expect(this.page).toHaveURL(/\/admin\/content/);
+  }
+
+  async filter({ title = '', status = 'All', type = 'All' }: { title?: string; status?: string; type?: string }): Promise<void> {
+    await this.page.locator('#edit-title').fill(title);
+    await this.page.locator('#edit-status').selectOption(status);
+    await this.page.locator('#edit-type').selectOption(type);
+    await this.page.locator('#edit-submit-content').first().click();
+  }
+
+  row(title: string): Locator {
+    return this.page
+      .locator('table tbody tr')
+      .filter({ has: this.page.locator('td.views-field-title', { hasText: title }) });
+  }
+
+  async expectRow(title: string, { type, status, series }: ListingRowExpectation = {}): Promise<void> {
+    const row = this.row(title);
+    await expect(row).toHaveCount(1);
+    if (type) {
+      await expect(row.locator('td.views-field-type')).toContainText(type);
+    }
+    if (status) {
+      await expect(row.locator('td.views-field-status')).toContainText(status);
+    }
+    if (series) {
+      await expect(row.locator('td.views-field-field-moj-series')).toContainText(series);
+    }
+  }
+
+  async expectNoRow(title: string): Promise<void> {
+    await expect(this.row(title)).toHaveCount(0);
+  }
+
+  async expectNoExactTitle(title: string): Promise<void> {
+    await expect(this.page.locator('table tbody td.views-field-title').getByRole('link', { name: title, exact: true })).toHaveCount(0);
+  }
+
+  async openEdit(title: string): Promise<void> {
+    await this.row(title).locator('td.views-field-operations a', { hasText: 'Edit' }).first().click();
+    await expect(this.page).toHaveURL(/\/node\/\d+\/edit/);
+  }
+
+  async editFromListing(title: string): Promise<void> {
+    await this.goto();
+    await this.filter({ title });
+    await this.openEdit(title);
+  }
+
+  async expectReturnedToListing(): Promise<void> {
+    await expect(this.page).toHaveURL(/\/admin\/content/);
+  }
+}

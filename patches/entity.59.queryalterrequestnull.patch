@@ -1,0 +1,26 @@
+From 7000dbc7fc035ab53db50cebb339afd3ac59fa37 Mon Sep 17 00:00:00 2001
+From: Elliot Ward <elliot.ward@digital.justice.gov.uk>
+Date: Thu, 3 Dec 2026 10:40:06 +0000
+Subject: [PATCH] fix #3631510: do not assume request is non-null in
+ \Drupal\entity\QueryAccess\EntityQueryAlter::applyCacheability().
+
+---
+ src/QueryAccess/EntityQueryAlter.php | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/src/QueryAccess/EntityQueryAlter.php b/src/QueryAccess/EntityQueryAlter.php
+index 78e3138..08c6f8a 100644
+--- a/src/QueryAccess/EntityQueryAlter.php
++++ b/src/QueryAccess/EntityQueryAlter.php
+@@ -174,7 +174,7 @@ class EntityQueryAlter implements ContainerInjectionInterface {
+    */
+   protected function applyCacheability(CacheableMetadata $cacheable_metadata) {
+     $request = $this->requestStack->getCurrentRequest();
+-    if ($request->isMethodCacheable() && $this->renderer->hasRenderContext() && $this->hasCacheableMetadata($cacheable_metadata)) {
++    if ($request?->isMethodCacheable() && $this->renderer->hasRenderContext() && $this->hasCacheableMetadata($cacheable_metadata)) {
+       $build = [];
+       $cacheable_metadata->applyTo($build);
+       $this->renderer->render($build);
+-- 
+GitLab
+
