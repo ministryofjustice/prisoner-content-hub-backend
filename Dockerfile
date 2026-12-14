@@ -114,6 +114,9 @@ RUN echo 'memory_limit = -1' >> /usr/local/etc/php/php-cli.ini
 # Update zlib due to CVE-2026-76844
 RUN apt-get upgrade -y zlib1g
 
+# Update apache due to CVE-2026-137827
+RUN apt-get update && apt-get upgrade apache2-bin apache2-data apache2-utils apache2 -y
+
 ###########################################################################################
 # Install composer as non-root and copy repository files
 ###########################################################################################
@@ -142,6 +145,8 @@ COPY --chown=www-data:www-data config config
 COPY --chown=www-data:www-data assets assets
 
 COPY ./apache/ /etc/apache2/
+
+
 
 ###########################################################################################
 # Copy AWS RDS Certificate
