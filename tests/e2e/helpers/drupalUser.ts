@@ -74,10 +74,6 @@ function quote(value: string): string {
   return `'${value.replace(/'/g, `'"'"'`)}'`;
 }
 
-function phpSingleQuoted(value: string): string {
-  return `'${value.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
-}
-
 function runDrush(args: string[]): string {
   const command = `${drushCommand} ${args.map(quote).join(' ')}`;
   return execSync(command, {
