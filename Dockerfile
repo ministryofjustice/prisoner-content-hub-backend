@@ -115,7 +115,7 @@ RUN echo 'memory_limit = -1' >> /usr/local/etc/php/php-cli.ini
 RUN apt-get upgrade -y zlib1g
 
 # Update apache due to CVE-2026-137827
-RUN apt-get upgrade apache2-bin apache2-data apache2-utils apache2
+RUN apt-get update && apt-get upgrade apache2-bin apache2-data apache2-utils apache2 -y
 
 ###########################################################################################
 # Install composer as non-root and copy repository files
