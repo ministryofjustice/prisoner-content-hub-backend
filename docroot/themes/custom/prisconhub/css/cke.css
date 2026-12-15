@@ -497,7 +497,6 @@ div.ck-editor__main blockquote {
 
 div.ck-editor__main img {
   display: block;
-  width: auto;
   height: auto;
   max-width: 729px
 }
