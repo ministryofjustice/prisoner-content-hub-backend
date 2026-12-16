@@ -8,7 +8,7 @@
 
 # Specify amd64 platform, as otherwise M1 macs will download an arm version, which won't be compatible with some
 # of the things we run, like kubectl.
-FROM --platform=linux/amd64 php:8.3.37-apache-trixie AS base
+FROM --platform=linux/amd64 php:8.5.13-apache-trixie AS base
 
 # install the PHP extensions we need
 RUN set -eux; \
@@ -196,7 +196,7 @@ RUN curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64-2.8.8.zip" -o "aw
     && ./aws/install -i ~/.local/aws-cli -b ~/.local/bin
 
 USER root
-RUN pecl install xdebug-3.3.2 \
+RUN pecl install xdebug-3.5.3 \
   && docker-php-ext-enable xdebug
 
 RUN echo 'opcache.enable=0' > /usr/local/etc/php/conf.d/opcache-disable.ini
