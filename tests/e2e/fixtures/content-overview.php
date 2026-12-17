@@ -51,6 +51,10 @@ foreach ($data['nodes'] as $item) {
     $topic = $findOrCreateTerm('topics', $item['topic']);
     $nodeValues['field_topics'] = [['target_id' => $topic->id()]];
   }
+  if (!empty($item['prison'])) {
+    $prison = $findOrCreateTerm('prisons', $item['prison']);
+    $nodeValues['field_prisons'] = [['target_id' => $prison->id()]];
+  }
   $node = Node::create($nodeValues);
   $node->save();
   $nodes[$item['key']] = (int) $node->id();

@@ -38,6 +38,7 @@ const test = base.extend<{ overview: OverviewFixture }>({
               category: `${prefix} category Alpha`,
               series: `${prefix} series Alpha`,
               topic: `${prefix} topic Alpha`,
+              prison: 'Bedford',
             },
             {
               key: 'second',
@@ -49,6 +50,7 @@ const test = base.extend<{ overview: OverviewFixture }>({
               category: `${prefix} category Bravo`,
               series: `${prefix} series Bravo`,
               topic: `${prefix} topic Bravo`,
+              prison: 'Berwyn',
             },
           ],
         })])) as { first: number; second: number };
@@ -150,6 +152,16 @@ test.describe('content overview General filters', () => {
     await listing.goto();
     await listing.filterTaxonomy({ topics: firstTopic });
     await expectResults(listing, firstTitle, secondTitle);
+  });
+
+  test('filter by prison', async ({ overview: { listing, prefix, firstTitle, secondTitle } }) => {
+    await listing.goto();
+    await listing.filterTaxonomy({ prisons: ['Bedford'] });
+    await expectResults(listing, firstTitle, secondTitle);
+
+    await listing.goto();
+    await listing.filterTaxonomy({ prisons: ['Berwyn'] });
+    await expectResults(listing, secondTitle, firstTitle);
   });
 
   test('clearing filters restores both results', async ({ overview: { listing, prefix, firstTitle, secondTitle } }) => {

@@ -19,6 +19,7 @@ interface TaxonomyFilters {
   category?: string;
   series?: string;
   topics?: string;
+  prisons?: string[];
 }
 
 export class ContentListingPOM {
@@ -49,7 +50,7 @@ export class ContentListingPOM {
     await expect(this.page.locator('select[name="langcode"]')).toHaveValue(value);
   }
 
-  async filterTaxonomy({ category, series, topics }: TaxonomyFilters): Promise<void> {
+  async filterTaxonomy({ category, series, topics, prisons }: TaxonomyFilters): Promise<void> {
     if (category !== undefined) {
       await this.page.locator('input[name="field_moj_top_level_categories_target_id"]').fill(category);
     }
@@ -58,6 +59,11 @@ export class ContentListingPOM {
     }
     if (topics !== undefined) {
       await this.page.locator('input[name="field_topics_target_id"]').fill(topics);
+    }
+    if (prisons !== undefined) {
+      await this.page.locator('select[name="field_prisons_target_id[]"]').selectOption(
+        prisons.map((prison) => ({ label: `-${prison}` })),
+      );
     }
     await this.page.locator('#edit-submit-content').first().click();
   }
