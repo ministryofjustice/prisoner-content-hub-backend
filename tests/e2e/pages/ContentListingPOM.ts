@@ -6,6 +6,15 @@ export interface ListingRowExpectation {
   series?: string;
 }
 
+interface GeneralFilters {
+  title?: string;
+  status?: string;
+  type?: string;
+  id?: string;
+  author?: string;
+  language?: string;
+}
+
 export class ContentListingPOM {
   constructor(private readonly page: Page) {}
 
@@ -14,11 +23,24 @@ export class ContentListingPOM {
     await expect(this.page).toHaveURL(/\/admin\/content/);
   }
 
-  async filter({ title = '', status = 'All', type = 'All' }: { title?: string; status?: string; type?: string }): Promise<void> {
+  async filter({ title = '', status = 'All', type = 'All', id, author, language }: GeneralFilters): Promise<void> {
     await this.page.locator('#edit-title').fill(title);
     await this.page.locator('#edit-status').selectOption(status);
     await this.page.locator('#edit-type').selectOption(type);
+    if (id !== undefined) {
+      await this.page.locator('input[name="nid"]').fill(id);
+    }
+    if (author !== undefined) {
+      await this.page.locator('input[name="uid"]').fill(author);
+    }
+    if (language !== undefined) {
+      await this.page.locator('select[name="langcode"]').selectOption(language);
+    }
     await this.page.locator('#edit-submit-content').first().click();
+  }
+
+  async expectLanguageFilter(value: string): Promise<void> {
+    await expect(this.page.locator('select[name="langcode"]')).toHaveValue(value);
   }
 
   row(title: string): Locator {

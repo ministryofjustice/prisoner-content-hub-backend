@@ -1,0 +1,114 @@
+import { randomUUID } from 'crypto';
+import { test as base } from '@playwright/test';
+import { loginViaUi, runWithTemporaryUser } from '../../../actions/authActions';
+import { appSettings } from '../../../config/appSettings';
+import { childCategory } from '../../../fixtures/seriesFixtures';
+import { runDrushScript } from '../../../helpers/drupalUser';
+import { createStepRunner } from '../../../helpers/stepScreenshots';
+import { ContentListingPOM } from '../../../pages/ContentListingPOM';
+
+interface OverviewFixture {
+  listing: ContentListingPOM;
+  prefix: string;
+  firstTitle: string;
+  secondTitle: string;
+  firstAuthor: string;
+  secondAuthor: string;
+  ids: { first: number; second: number };
+}
+
+const test = base.extend<{ overview: OverviewFixture }>({
+  overview: async ({ page }, use, testInfo) => {
+    const prefix = `Playwright overview ${randomUUID().slice(0, 8)}`;
+    const firstTitle = `${prefix} Alpha`;
+    const secondTitle = `${prefix} Bravo`;
+
+    await runWithTemporaryUser(appSettings.roles.studioAdminTest, async (firstAuthor) => {
+      await runWithTemporaryUser(appSettings.roles.studioAdminTest, async (secondAuthor) => {
+        const ids = JSON.parse(runDrushScript('content-overview.php', [JSON.stringify({
+          category: childCategory,
+          nodes: [
+            { key: 'first', title: firstTitle, type: 'page', author: firstAuthor.username, language: 'en', published: true },
+            { key: 'second', title: secondTitle, type: 'link', author: secondAuthor.username, language: 'cy', published: false },
+          ],
+        })])) as { first: number; second: number };
+        const listing = new ContentListingPOM(page);
+
+        await loginViaUi(page, firstAuthor.username, firstAuthor.password, createStepRunner(page, testInfo));
+        await listing.goto();
+        await use({
+          listing,
+          prefix,
+          firstTitle,
+          secondTitle,
+          firstAuthor: firstAuthor.username,
+          secondAuthor: secondAuthor.username,
+          ids,
+        });
+      });
+    });
+  },
+});
+
+async function expectResults(listing: ContentListingPOM, included: string, excluded: string): Promise<void> {
+  await listing.expectRow(included);
+  await listing.expectNoRow(excluded);
+}
+
+test.describe('content overview General filters', () => {
+  test('filter title by a partial match', async ({ overview: { listing, prefix, firstTitle, secondTitle } }) => {
+    await listing.filter({ title: `${prefix} Alp` });
+    await expectResults(listing, firstTitle, secondTitle);
+  });
+
+  test('filter by exact content ID', async ({ overview: { listing, prefix, firstTitle, secondTitle, ids } }) => {
+    await listing.filter({ title: prefix, id: String(ids.first) });
+    await expectResults(listing, firstTitle, secondTitle);
+
+    await listing.filter({ title: prefix, id: String(ids.second) });
+    await expectResults(listing, secondTitle, firstTitle);
+  });
+
+  test('filter by content type', async ({ overview: { listing, prefix, firstTitle, secondTitle } }) => {
+    await listing.filter({ title: prefix, type: 'page' });
+    await expectResults(listing, firstTitle, secondTitle);
+
+    await listing.filter({ title: prefix, type: 'link' });
+    await expectResults(listing, secondTitle, firstTitle);
+  });
+
+  test('filter by published status', async ({ overview: { listing, prefix, firstTitle, secondTitle } }) => {
+    await listing.filter({ title: prefix, status: '1' });
+    await expectResults(listing, firstTitle, secondTitle);
+
+    await listing.filter({ title: prefix, status: '2' });
+    await expectResults(listing, secondTitle, firstTitle);
+  });
+
+  test('filter by author', async ({ overview: { listing, prefix, firstTitle, secondTitle, firstAuthor, secondAuthor } }) => {
+    await listing.filter({ title: prefix, author: firstAuthor });
+    await expectResults(listing, firstTitle, secondTitle);
+
+    await listing.filter({ title: prefix, author: secondAuthor });
+    await expectResults(listing, secondTitle, firstTitle);
+  });
+
+  test('filter by language', async ({ overview: { listing, prefix, firstTitle, secondTitle } }) => {
+    await listing.filter({ title: prefix, language: 'en' });
+    await expectResults(listing, firstTitle, secondTitle);
+
+    await listing.filter({ title: prefix, language: 'cy' });
+    await expectResults(listing, secondTitle, firstTitle);
+  });
+
+  test('clearing filters restores both results', async ({ overview: { listing, prefix, firstTitle, secondTitle } }) => {
+    await listing.filter({ title: prefix, language: 'cy' });
+    await expectResults(listing, secondTitle, firstTitle);
+
+    await listing.goto();
+    await listing.filter({ title: prefix });
+    await listing.expectRow(firstTitle);
+    await listing.expectRow(secondTitle);
+    await listing.expectLanguageFilter('All');
+  });
+});
