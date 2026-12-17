@@ -30,6 +30,29 @@ export class ContentListingPOM {
     await expect(this.page).toHaveURL(/\/admin\/content/);
   }
 
+  async gotoModerated(): Promise<void> {
+    await this.page.goto('/admin/content/moderated');
+    await expect(this.page).toHaveURL(/\/admin\/content\/moderated/);
+  }
+
+  async filterModerated({
+    title = '',
+    type = 'All',
+    moderationState = 'All',
+    language = 'All',
+  }: {
+    title?: string;
+    type?: string;
+    moderationState?: string;
+    language?: string;
+  }): Promise<void> {
+    await this.page.locator('input[name="title"]').fill(title);
+    await this.page.locator('select[name="type"]').selectOption(type);
+    await this.page.locator('select[name="moderation_state"]').selectOption(moderationState);
+    await this.page.locator('select[name="langcode"]').selectOption(language);
+    await this.page.locator('#edit-submit-moderated-content').first().click();
+  }
+
   async filter({ title = '', status = 'All', type = 'All', id, author, language }: GeneralFilters): Promise<void> {
     await this.page.locator('#edit-title').fill(title);
     await this.page.locator('#edit-status').selectOption(status);

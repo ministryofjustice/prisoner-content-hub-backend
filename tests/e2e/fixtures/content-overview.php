@@ -35,7 +35,7 @@ foreach ($data['nodes'] as $item) {
     'uid' => $account->id(),
     'langcode' => $item['language'],
     'status' => $item['published'] ? 1 : 0,
-    'moderation_state' => $item['published'] ? 'published' : 'draft',
+    'moderation_state' => $item['moderation_state'] ?? ($item['published'] ? 'published' : 'draft'),
   ];
   if (!empty($item['category'])) {
     $nodeCategory = $findOrCreateTerm('moj_categories', $item['category']);

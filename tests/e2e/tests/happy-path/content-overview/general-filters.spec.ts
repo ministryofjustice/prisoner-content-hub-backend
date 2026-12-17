@@ -15,6 +15,9 @@ interface OverviewFixture {
   firstAuthor: string;
   secondAuthor: string;
   ids: { first: number; second: number };
+  draftTitle: string;
+  awaitingTitle: string;
+  passedReviewTitle: string;
 }
 
 const test = base.extend<{ overview: OverviewFixture }>({
@@ -22,6 +25,9 @@ const test = base.extend<{ overview: OverviewFixture }>({
     const prefix = `Playwright overview ${randomUUID().slice(0, 8)}`;
     const firstTitle = `${prefix} Alpha`;
     const secondTitle = `${prefix} Bravo`;
+    const draftTitle = `${prefix} Draft`;
+    const awaitingTitle = `${prefix} Awaiting Review`;
+    const passedReviewTitle = `${prefix} Passed Review`;
 
     await runWithTemporaryUser(appSettings.roles.studioAdminTest, async (firstAuthor) => {
       await runWithTemporaryUser(appSettings.roles.studioAdminTest, async (secondAuthor) => {
@@ -52,8 +58,35 @@ const test = base.extend<{ overview: OverviewFixture }>({
               topic: `${prefix} topic Bravo`,
               prison: 'Berwyn',
             },
+            {
+              key: 'draft',
+              title: draftTitle,
+              type: 'page',
+              author: firstAuthor.username,
+              language: 'en',
+              published: false,
+              moderation_state: 'draft',
+            },
+            {
+              key: 'awaiting',
+              title: awaitingTitle,
+              type: 'page',
+              author: secondAuthor.username,
+              language: 'cy',
+              published: false,
+              moderation_state: 'awaiting_review',
+            },
+            {
+              key: 'passed',
+              title: passedReviewTitle,
+              type: 'page',
+              author: firstAuthor.username,
+              language: 'cy',
+              published: false,
+              moderation_state: 'passed_review',
+            },
           ],
-        })])) as { first: number; second: number };
+        })])) as { first: number; second: number; draft: number; awaiting: number; passed: number };
         const listing = new ContentListingPOM(page);
 
         await loginViaUi(page, firstAuthor.username, firstAuthor.password, createStepRunner(page, testInfo));
@@ -66,6 +99,9 @@ const test = base.extend<{ overview: OverviewFixture }>({
           firstAuthor: firstAuthor.username,
           secondAuthor: secondAuthor.username,
           ids,
+          draftTitle,
+          awaitingTitle,
+          passedReviewTitle,
         });
       });
     });
@@ -162,6 +198,79 @@ test.describe('content overview General filters', () => {
     await listing.goto();
     await listing.filterTaxonomy({ prisons: ['Berwyn'] });
     await expectResults(listing, secondTitle, firstTitle);
+  });
+
+  test('moderated content filters independently by title', async ({
+    overview: { listing, draftTitle, awaitingTitle, passedReviewTitle },
+  }) => {
+    await listing.gotoModerated();
+    await listing.filterModerated({ title: 'Draft' });
+    await listing.expectRow(draftTitle);
+    await listing.expectNoRow(awaitingTitle);
+    await listing.expectNoRow(passedReviewTitle);
+  });
+
+  test('moderated content filters independently by content type', async ({
+    overview: { listing, draftTitle, awaitingTitle, passedReviewTitle },
+  }) => {
+    await listing.gotoModerated();
+    await listing.filterModerated({ type: 'page' });
+    await listing.expectRow(draftTitle);
+    await listing.expectRow(awaitingTitle);
+    await listing.expectRow(passedReviewTitle);
+  });
+
+  test('moderated content filters independently by moderation state', async ({
+    overview: { listing, draftTitle, awaitingTitle, passedReviewTitle },
+  }) => {
+    await listing.gotoModerated();
+    await listing.filterModerated({ moderationState: 'basic_editorial-draft' });
+    await listing.expectRow(draftTitle);
+    await listing.expectNoRow(awaitingTitle);
+    await listing.expectNoRow(passedReviewTitle);
+
+    await listing.gotoModerated();
+    await listing.filterModerated({ moderationState: 'basic_editorial-awaiting_review' });
+    await listing.expectRow(awaitingTitle);
+    await listing.expectNoRow(draftTitle);
+    await listing.expectNoRow(passedReviewTitle);
+
+    await listing.gotoModerated();
+    await listing.filterModerated({ moderationState: 'basic_editorial-passed_review' });
+    await listing.expectRow(passedReviewTitle);
+    await listing.expectNoRow(draftTitle);
+    await listing.expectNoRow(awaitingTitle);
+  });
+
+  test('moderated content filters independently by language', async ({
+    overview: { listing, draftTitle, awaitingTitle, passedReviewTitle },
+  }) => {
+    await listing.gotoModerated();
+    await listing.filterModerated({ language: 'en' });
+    await listing.expectRow(draftTitle);
+    await listing.expectNoRow(awaitingTitle);
+    await listing.expectNoRow(passedReviewTitle);
+
+    await listing.gotoModerated();
+    await listing.filterModerated({ language: 'cy' });
+    await listing.expectRow(awaitingTitle);
+    await listing.expectRow(passedReviewTitle);
+    await listing.expectNoRow(draftTitle);
+  });
+
+  test('moderated content combines title, type, moderation state and language filters', async ({
+    overview: { listing, awaitingTitle, draftTitle, passedReviewTitle },
+  }) => {
+    await listing.gotoModerated();
+    await listing.filterModerated({
+      title: 'Awaiting Review',
+      type: 'page',
+      moderationState: 'basic_editorial-awaiting_review',
+      language: 'cy',
+    });
+    await listing.expectRow(awaitingTitle);
+    await listing.expectNoRow(draftTitle);
+    await listing.expectNoRow(passedReviewTitle);
   });
 
   test('clearing filters restores both results', async ({ overview: { listing, prefix, firstTitle, secondTitle } }) => {
