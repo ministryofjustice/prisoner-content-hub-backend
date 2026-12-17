@@ -4,8 +4,8 @@ import {
   loginViaUi,
   runWithTemporaryUser,
 } from '../../../../actions/authActions';
-import { BasicPageCreationPOM } from '../../../../pages/nodeCreation/BasicPageCreationPOM';
 import { appSettings } from '../../../../config/appSettings';
+import { BasicPageCreationPOM } from '../../../../pages/nodeCreation/BasicPageCreationPOM';
 
 const commsHqRole = appSettings.roles.commsLiveServiceHq;
 const accessRole = appSettings.roles.accessTest;
