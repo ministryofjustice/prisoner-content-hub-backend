@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "85cb148c27c0b3d3476fe9d36e53db2c",
+    "content-hash": "aab819a9b96e8894167c74c79e8cbc46",
     "packages": [
         {
             "name": "alphagov/notifications-php-client",
@@ -1652,54 +1652,6 @@
             "homepage": "https://www.drupal.org/project/book_blocks",
             "support": {
                 "source": "https://git.drupalcode.org/project/book_blocks"
-            }
-        },
-        {
-            "name": "drupal/computed_breadcrumbs",
-            "version": "1.2.0",
-            "source": {
-                "type": "git",
-                "url": "https://git.drupalcode.org/project/computed_breadcrumbs.git",
-                "reference": "1.2.0"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://ftp.drupal.org/files/projects/computed_breadcrumbs-1.2.0.zip",
-                "reference": "1.2.0",
-                "shasum": "cac71f6a9a37da9a88b329d81746ca8b5a1ac585"
-            },
-            "require": {
-                "drupal/core": "^10 || ^11"
-            },
-            "type": "drupal-module",
-            "extra": {
-                "drupal": {
-                    "version": "1.2.0",
-                    "datestamp": "1719569168",
-                    "security-coverage": {
-                        "status": "covered",
-                        "message": "Covered by Drupal's security advisory policy"
-                    }
-                }
-            },
-            "notification-url": "https://packages.drupal.org/8/downloads",
-            "license": [
-                "GPL-2.0-or-later"
-            ],
-            "authors": [
-                {
-                    "name": "blazey",
-                    "homepage": "https://www.drupal.org/user/353861"
-                },
-                {
-                    "name": "eli-t",
-                    "homepage": "https://www.drupal.org/user/516878"
-                }
-            ],
-            "description": "Provides breadcrumbs as computed fields.",
-            "homepage": "https://www.drupal.org/project/computed_breadcrumbs",
-            "support": {
-                "source": "https://git.drupalcode.org/project/computed_breadcrumbs"
             }
         },
         {
@@ -4232,62 +4184,6 @@
             }
         },
         {
-            "name": "drupal/optgroup_taxonomy_select",
-            "version": "1.5.0",
-            "source": {
-                "type": "git",
-                "url": "https://git.drupalcode.org/project/optgroup_taxonomy_select.git",
-                "reference": "8.x-1.5"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://ftp.drupal.org/files/projects/optgroup_taxonomy_select-8.x-1.5.zip",
-                "reference": "8.x-1.5",
-                "shasum": "bd8d41bdac6b402cbe490c5991eada8968d99e28"
-            },
-            "require": {
-                "drupal/core": "^10 || ^11"
-            },
-            "type": "drupal-module",
-            "extra": {
-                "drupal": {
-                    "version": "8.x-1.5",
-                    "datestamp": "1744981367",
-                    "security-coverage": {
-                        "status": "covered",
-                        "message": "Covered by Drupal's security advisory policy"
-                    }
-                }
-            },
-            "notification-url": "https://packages.drupal.org/8/downloads",
-            "license": [
-                "GPL-2.0+"
-            ],
-            "authors": [
-                {
-                    "name": "baskaran",
-                    "homepage": "https://www.drupal.org/user/2423304"
-                },
-                {
-                    "name": "eli-t",
-                    "homepage": "https://www.drupal.org/user/516878"
-                },
-                {
-                    "name": "swetha_bapanah",
-                    "homepage": "https://www.drupal.org/user/3632594"
-                }
-            ],
-            "description": "This module will provide the OptGroup Select widget on Entity Reference(Term).",
-            "homepage": "https://www.drupal.org/project/optgroup_taxonomy_select",
-            "keywords": [
-                "Drupal"
-            ],
-            "support": {
-                "source": "http://cgit.drupalcode.org/optgroup_taxonomy_select",
-                "issues": "https://www.drupal.org/project/issues/optgroup_taxonomy_select"
-            }
-        },
-        {
             "name": "drupal/password_policy",
             "version": "4.0.3",
             "source": {
@@ -5157,63 +5053,6 @@
                 "source": "https://git.drupalcode.org/project/search_api",
                 "issues": "https://www.drupal.org/project/issues/search_api",
                 "irc": "irc://irc.freenode.org/drupal-search-api"
-            }
-        },
-        {
-            "name": "drupal/select2",
-            "version": "2.0.0",
-            "source": {
-                "type": "git",
-                "url": "https://git.drupalcode.org/project/select2.git",
-                "reference": "2.0.0"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://ftp.drupal.org/files/projects/select2-2.0.0.zip",
-                "reference": "2.0.0",
-                "shasum": "0a2eeb56ad26504a026bfbbed7a384dae6c1f46d"
-            },
-            "require": {
-                "drupal/core": "^10 || ^11",
-                "php": ">=8.1"
-            },
-            "require-dev": {
-                "drupal/better_exposed_filters": "^6.0 || ^7.0",
-                "drupal/facets": "^2.0",
-                "drupal/form_options_attributes": "^2.0",
-                "drupal/gin": "^3.0",
-                "drupal/search_api": "^1.35"
-            },
-            "type": "drupal-module",
-            "extra": {
-                "drupal": {
-                    "version": "2.0.0",
-                    "datestamp": "1736434228",
-                    "security-coverage": {
-                        "status": "covered",
-                        "message": "Covered by Drupal's security advisory policy"
-                    }
-                }
-            },
-            "notification-url": "https://packages.drupal.org/8/downloads",
-            "license": [
-                "GPL-2.0-or-later"
-            ],
-            "authors": [
-                {
-                    "name": "Christian Fritsch",
-                    "homepage": "https://www.drupal.org/user/157725",
-                    "email": "christian.fritsch@burda.com"
-                },
-                {
-                    "name": "chr.fritsch",
-                    "homepage": "https://www.drupal.org/user/2103716"
-                }
-            ],
-            "description": "Integration with the select2 JavaScript library.",
-            "homepage": "https://www.drupal.org/project/select2",
-            "support": {
-                "source": "https://git.drupalcode.org/project/select2"
             }
         },
         {
