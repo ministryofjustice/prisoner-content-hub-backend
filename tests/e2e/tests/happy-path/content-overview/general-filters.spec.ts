@@ -28,8 +28,28 @@ const test = base.extend<{ overview: OverviewFixture }>({
         const ids = JSON.parse(runDrushScript('content-overview.php', [JSON.stringify({
           category: childCategory,
           nodes: [
-            { key: 'first', title: firstTitle, type: 'page', author: firstAuthor.username, language: 'en', published: true },
-            { key: 'second', title: secondTitle, type: 'link', author: secondAuthor.username, language: 'cy', published: false },
+            {
+              key: 'first',
+              title: firstTitle,
+              type: 'page',
+              author: firstAuthor.username,
+              language: 'en',
+              published: true,
+              category: `${prefix} category Alpha`,
+              series: `${prefix} series Alpha`,
+              topic: `${prefix} topic Alpha`,
+            },
+            {
+              key: 'second',
+              title: secondTitle,
+              type: 'link',
+              author: secondAuthor.username,
+              language: 'cy',
+              published: false,
+              category: `${prefix} category Bravo`,
+              series: `${prefix} series Bravo`,
+              topic: `${prefix} topic Bravo`,
+            },
           ],
         })])) as { first: number; second: number };
         const listing = new ContentListingPOM(page);
@@ -99,6 +119,37 @@ test.describe('content overview General filters', () => {
 
     await listing.filter({ title: prefix, language: 'cy' });
     await expectResults(listing, secondTitle, firstTitle);
+  });
+
+  test('filter by category', async ({ overview: { listing, prefix, firstTitle, secondTitle } }) => {
+    const firstCategory = `${prefix} category Alpha`;
+    const secondCategory = `${prefix} category Bravo`;
+    await listing.goto();
+    await listing.filterTaxonomy({ category: firstCategory });
+    await expectResults(listing, firstTitle, secondTitle);
+
+    await listing.goto();
+    await listing.filterTaxonomy({ category: secondCategory });
+    await expectResults(listing, secondTitle, firstTitle);
+  });
+
+  test('filter by series', async ({ overview: { listing, prefix, firstTitle, secondTitle } }) => {
+    const firstSeries = `${prefix} series Alpha`;
+    const secondSeries = `${prefix} series Bravo`;
+    await listing.goto();
+    await listing.filterTaxonomy({ series: firstSeries });
+    await expectResults(listing, firstTitle, secondTitle);
+
+    await listing.goto();
+    await listing.filterTaxonomy({ series: secondSeries });
+    await expectResults(listing, secondTitle, firstTitle);
+  });
+
+  test('filter by topic', async ({ overview: { listing, prefix, firstTitle, secondTitle } }) => {
+    const firstTopic = `${prefix} topic Alpha`;
+    await listing.goto();
+    await listing.filterTaxonomy({ topics: firstTopic });
+    await expectResults(listing, firstTitle, secondTitle);
   });
 
   test('clearing filters restores both results', async ({ overview: { listing, prefix, firstTitle, secondTitle } }) => {

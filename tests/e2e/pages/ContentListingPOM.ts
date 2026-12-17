@@ -15,6 +15,12 @@ interface GeneralFilters {
   language?: string;
 }
 
+interface TaxonomyFilters {
+  category?: string;
+  series?: string;
+  topics?: string;
+}
+
 export class ContentListingPOM {
   constructor(private readonly page: Page) {}
 
@@ -41,6 +47,19 @@ export class ContentListingPOM {
 
   async expectLanguageFilter(value: string): Promise<void> {
     await expect(this.page.locator('select[name="langcode"]')).toHaveValue(value);
+  }
+
+  async filterTaxonomy({ category, series, topics }: TaxonomyFilters): Promise<void> {
+    if (category !== undefined) {
+      await this.page.locator('input[name="field_moj_top_level_categories_target_id"]').fill(category);
+    }
+    if (series !== undefined) {
+      await this.page.locator('input[name="field_moj_series_target_id"]').fill(series);
+    }
+    if (topics !== undefined) {
+      await this.page.locator('input[name="field_topics_target_id"]').fill(topics);
+    }
+    await this.page.locator('#edit-submit-content').first().click();
   }
 
   row(title: string): Locator {
