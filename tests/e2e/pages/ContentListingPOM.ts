@@ -6,6 +6,22 @@ export interface ListingRowExpectation {
   series?: string;
 }
 
+interface GeneralFilters {
+  title?: string;
+  status?: string;
+  type?: string;
+  id?: string;
+  author?: string;
+  language?: string;
+}
+
+interface TaxonomyFilters {
+  category?: string;
+  series?: string;
+  topics?: string;
+  prisons?: string[];
+}
+
 export class ContentListingPOM {
   constructor(private readonly page: Page) {}
 
@@ -14,10 +30,64 @@ export class ContentListingPOM {
     await expect(this.page).toHaveURL(/\/admin\/content/);
   }
 
-  async filter({ title = '', status = 'All', type = 'All' }: { title?: string; status?: string; type?: string }): Promise<void> {
+  async gotoModerated(): Promise<void> {
+    await this.page.goto('/admin/content/moderated');
+    await expect(this.page).toHaveURL(/\/admin\/content\/moderated/);
+  }
+
+  async filterModerated({
+    title = '',
+    type = 'All',
+    moderationState = 'All',
+    language = 'All',
+  }: {
+    title?: string;
+    type?: string;
+    moderationState?: string;
+    language?: string;
+  }): Promise<void> {
+    await this.page.locator('input[name="title"]').fill(title);
+    await this.page.locator('select[name="type"]').selectOption(type);
+    await this.page.locator('select[name="moderation_state"]').selectOption(moderationState);
+    await this.page.locator('select[name="langcode"]').selectOption(language);
+    await this.page.locator('#edit-submit-moderated-content').first().click();
+  }
+
+  async filter({ title = '', status = 'All', type = 'All', id, author, language }: GeneralFilters): Promise<void> {
     await this.page.locator('#edit-title').fill(title);
     await this.page.locator('#edit-status').selectOption(status);
     await this.page.locator('#edit-type').selectOption(type);
+    if (id !== undefined) {
+      await this.page.locator('input[name="nid"]').fill(id);
+    }
+    if (author !== undefined) {
+      await this.page.locator('input[name="uid"]').fill(author);
+    }
+    if (language !== undefined) {
+      await this.page.locator('select[name="langcode"]').selectOption(language);
+    }
+    await this.page.locator('#edit-submit-content').first().click();
+  }
+
+  async expectLanguageFilter(value: string): Promise<void> {
+    await expect(this.page.locator('select[name="langcode"]')).toHaveValue(value);
+  }
+
+  async filterTaxonomy({ category, series, topics, prisons }: TaxonomyFilters): Promise<void> {
+    if (category !== undefined) {
+      await this.page.locator('input[name="field_moj_top_level_categories_target_id"]').fill(category);
+    }
+    if (series !== undefined) {
+      await this.page.locator('input[name="field_moj_series_target_id"]').fill(series);
+    }
+    if (topics !== undefined) {
+      await this.page.locator('input[name="field_topics_target_id"]').fill(topics);
+    }
+    if (prisons !== undefined) {
+      await this.page.locator('select[name="field_prisons_target_id[]"]').selectOption(
+        prisons.map((prison) => ({ label: `-${prison}` })),
+      );
+    }
     await this.page.locator('#edit-submit-content').first().click();
   }
 
