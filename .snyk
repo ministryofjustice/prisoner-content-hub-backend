@@ -1,0 +1,8 @@
+# .snyk
+
+# Package Manager tests contain an old version of Drupal's composer files.
+# We don't want Snyk to flag issues because it sees and old package referenced
+# here.
+exclude:
+  global:
+    - docroot/core/modules/package_manager/tests/fixtures/**
