@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "064897adec9d794d1bc883c08455a404",
+    "content-hash": "061272e073765bbfd3854796b66bd843",
     "packages": [
         {
             "name": "alphagov/notifications-php-client",
@@ -1158,31 +1158,7 @@
                     "Consolidation\\SiteProcess\\": "src"
                 }
             },
-            "autoload-dev": {
-                "psr-4": {
-                    "Consolidation\\SiteProcess\\": "tests/src"
-                }
-            },
-            "scripts": {
-                "cs": [
-                    "phpcs --standard=PSR2 -n src"
-                ],
-                "cbf": [
-                    "phpcbf --standard=PSR2 -n src"
-                ],
-                "unit": [
-                    "phpunit --colors=always"
-                ],
-                "lint": [
-                    "find src -name '*.php' -print0 | xargs -0 -n1 php -l",
-                    "find tests/src -name '*.php' -print0 | xargs -0 -n1 php -l"
-                ],
-                "test": [
-                    "@lint",
-                    "@unit",
-                    "@cs"
-                ]
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
@@ -1198,8 +1174,8 @@
             ],
             "description": "A thin wrapper around the Symfony Process Component that allows applications to use the Site Alias library to specify the target for a remote call.",
             "support": {
-                "source": "https://github.com/consolidation/site-process/tree/6.1.0",
-                "issues": "https://github.com/consolidation/site-process/issues"
+                "issues": "https://github.com/consolidation/site-process/issues",
+                "source": "https://github.com/consolidation/site-process/tree/6.1.0"
             },
             "time": "2026-06-07T03:26:06+00:00"
         },

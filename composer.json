@@ -201,10 +201,6 @@
     },
     "repositories": [
         {
-            "type": "vcs",
-            "url": "git@github.com:consolidation/site-process.git"
-        },
-        {
             "type": "composer",
             "url": "https://packages.drupal.org/8"
         },
