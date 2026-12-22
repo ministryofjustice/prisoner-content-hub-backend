@@ -179,7 +179,7 @@ parameters:
     supportsCredentials: false
 
   monolog.channel_handlers:
-    default: ["stream", "errStream", "drupal.raven"]
+    default: ["errStream", "drupal.raven"]
 
   jsonapi_page_limit.size_max:
     /jsonapi/*: 100
