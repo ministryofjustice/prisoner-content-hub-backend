@@ -5,4 +5,4 @@
 # here.
 exclude:
   global:
-    - /var/www/html/docroot/core/modules/package_manager/tests/fixtures/**
+    - docroot/core/modules/package_manager/tests/fixtures/**
