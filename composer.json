@@ -6,7 +6,6 @@
     "require": {
         "chi-teck/drupal-code-generator": "^4",
         "composer/installers": "^2",
-        "consolidation/site-process": "dev-main",
         "cweagans/composer-patches": "~1.0",
         "drupal/admin_toolbar": "^3.0",
         "drupal/autocomplete_id": "^1.4",
@@ -14,10 +13,10 @@
         "drupal/book_blocks": "^1.6",
         "drupal/computed_breadcrumbs": "^1",
         "drupal/config_ignore": "^3",
-        "drupal/core-composer-scaffold": "~11.4.8",
-        "drupal/core-project-message": "~11.4.8",
-        "drupal/core-recommended": "~11.4.8",
-        "drupal/core-vendor-hardening": "~11.4.8",
+        "drupal/core-composer-scaffold": "^11.5",
+        "drupal/core-project-message": "^11.5",
+        "drupal/core-recommended": "^11.5",
+        "drupal/core-vendor-hardening": "^11.5",
         "drupal/csv_serialization": "^3.0 || ^4.0",
         "drupal/database_ssl_check": "^2.0",
         "drupal/decoupled_router": "^2.0",
@@ -185,9 +184,6 @@
             "drupal/pathologic": {
                 "Issue #3604065: enable wildcards for local path configuration.": "patches/pathologic-3604065_enable_wildcards_for_local_path_configuration.patch"
             },
-            "consolidation/site-process": {
-                "Temporary patch to allow Drupal 10.3 to install": "patches/temporary_consolidation_fix.patch"
-            },
             "drupal/warmer": {
                 "Issue #3273547: No way to disable cron warming": "patches/warmer_3273547-no-way-to-disable-cron-warming.patch"
             },
@@ -231,7 +227,7 @@
     ],
     "require-dev": {
         "dmore/chrome-mink-driver": "^2.7",
-        "drupal/core-dev": "^11.4.8",
+        "drupal/core-dev": "^11.5",
         "mglaman/phpstan-drupal": "^2",
         "palantirnet/drupal-rector": "^1",
         "phpspec/prophecy-phpunit": "^2",
