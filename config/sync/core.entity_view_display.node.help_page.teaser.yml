@@ -7,7 +7,7 @@ dependencies:
     - field.field.node.help_page.body
     - node.type.help_page
   module:
-    - text
+    - text_with_summary
     - user
 id: node.help_page.teaser
 targetEntityType: node
@@ -28,6 +28,7 @@ content:
     weight: 100
     region: content
 hidden:
+  book_navigation: true
   breadcrumbs: true
   langcode: true
   published_at: true

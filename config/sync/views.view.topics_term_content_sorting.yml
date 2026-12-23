@@ -3,6 +3,7 @@ langcode: en
 status: true
 dependencies:
   config:
+    - core.base_field_override.node.help_page.created
     - core.entity_view_mode.node.teaser
     - field.storage.node.field_moj_top_level_categories
   module:
@@ -877,6 +878,7 @@ display:
         - 'user.node_grants:view'
         - user.permissions
       tags:
+        - 'config:core.base_field_override.node.help_page.created'
         - 'config:field.storage.node.field_moj_top_level_categories'
   block_1:
     id: block_1
@@ -897,6 +899,7 @@ display:
         - 'user.node_grants:view'
         - user.permissions
       tags:
+        - 'config:core.base_field_override.node.help_page.created'
         - 'config:field.storage.node.field_moj_top_level_categories'
   embed_1:
     id: embed_1
@@ -917,4 +920,5 @@ display:
         - 'user.node_grants:view'
         - user.permissions
       tags:
+        - 'config:core.base_field_override.node.help_page.created'
         - 'config:field.storage.node.field_moj_top_level_categories'

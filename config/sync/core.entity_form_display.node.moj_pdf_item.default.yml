@@ -18,6 +18,7 @@ dependencies:
     - field.field.node.moj_pdf_item.field_topics
     - image.style.thumbnail
     - node.type.moj_pdf_item
+    - workflows.workflow.basic_editorial
   module:
     - content_moderation
     - datetime
