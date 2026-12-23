@@ -9,7 +9,7 @@ dependencies:
     - content_moderation
     - path
     - publication_date
-    - text
+    - text_with_summary
 id: node.help_page.default
 targetEntityType: node
 bundle: help_page

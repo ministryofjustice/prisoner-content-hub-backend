@@ -20,6 +20,7 @@ dependencies:
     - field.field.node.page.field_topics
     - image.style.thumbnail
     - node.type.page
+    - workflows.workflow.basic_editorial
   module:
     - content_moderation
     - datetime

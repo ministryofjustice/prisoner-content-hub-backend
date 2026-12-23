@@ -31,6 +31,7 @@ content:
     region: content
 hidden:
   breadcrumbs: true
+  created: true
   field_last_password_reset: true
   field_password_expiration: true
   field_pending_expire_sent: true

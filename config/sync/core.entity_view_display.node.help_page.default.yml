@@ -3,6 +3,7 @@ langcode: en
 status: true
 dependencies:
   config:
+    - core.base_field_override.node.help_page.title
     - field.field.node.help_page.body
     - node.type.help_page
   module:
@@ -87,6 +88,7 @@ content:
     weight: 0
     region: content
 hidden:
+  book_navigation: true
   breadcrumbs: true
   langcode: true
   links: true

@@ -179,20 +179,15 @@ parameters:
     supportsCredentials: false
 
   monolog.channel_handlers:
-    default: ["stream", "errStream", "drupal.raven"]
+    default: ["errStream", "drupal.raven"]
 
   jsonapi_page_limit.size_max:
     /jsonapi/*: 100
     /cy/jsonapi/*: 100
 
 services:
-  monolog.handler.stream:
-    class: Monolog\Handler\StreamHandler
-    arguments: ["php://stdout"]
-    formatter: monolog.formatters.logstash
-    processors: ['request_uri']
   monolog.handler.errStream:
     class: Monolog\Handler\StreamHandler
-    arguments: ["php://stderr", 300]
+    arguments: ["php://stderr", 200]
     formatter: monolog.formatters.logstash
     processors: ['request_uri']

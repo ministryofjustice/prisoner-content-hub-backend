@@ -112,6 +112,7 @@ module:
   term_reference_tree: 0
   text: 0
   text_editor_refresh_images: 0
+  text_with_summary: 0
   token: 0
   update: 0
   uploaded_file_filename_randomizer: 0

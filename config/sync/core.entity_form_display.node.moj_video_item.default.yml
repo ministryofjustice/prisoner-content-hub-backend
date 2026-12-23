@@ -21,6 +21,7 @@ dependencies:
     - field.field.node.moj_video_item.field_video
     - image.style.thumbnail
     - node.type.moj_video_item
+    - workflows.workflow.basic_editorial
   module:
     - content_moderation
     - datetime

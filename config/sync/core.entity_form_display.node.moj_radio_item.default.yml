@@ -21,6 +21,7 @@ dependencies:
     - field.field.node.moj_radio_item.field_topics
     - image.style.thumbnail
     - node.type.moj_radio_item
+    - workflows.workflow.basic_editorial
   module:
     - content_moderation
     - datetime
