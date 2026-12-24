@@ -4,7 +4,6 @@ status: true
 dependencies:
   module:
     - node
-    - prisoner_hub_linkit_matcher
     - taxonomy
 _core:
   default_config_hash: Tt8DtxZ3Nooo0PoWPpJvszA3R_5d8MmpUW7LM_R-BzY
@@ -41,8 +40,3 @@ matchers:
       substitution_type: canonical
       limit: 100
     weight: -8
-  91b234df-d6ee-44b9-b73b-6c6ee2f6b200:
-    id: 'prisoner_hub:front_end'
-    uuid: 91b234df-d6ee-44b9-b73b-6c6ee2f6b200
-    settings: {  }
-    weight: -10
