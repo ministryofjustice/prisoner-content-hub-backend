@@ -2,9 +2,13 @@
 
 namespace Drupal\Tests\prisoner_hub_prison_access_cms\ExistingSite;
 
+use Drupal\content_moderation\ModerationInformationInterface;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\node\NodeInterface;
 use Drupal\taxonomy\Entity\Vocabulary;
 use Drupal\Tests\prisoner_hub_prison_access\ExistingSite\PrisonerHubPrisonAccessTestTrait;
+use Drupal\Tests\prisoner_hub_test_traits\Traits\NodeCreationTrait;
+use Drupal\user\UserInterface;
 use weitzman\DrupalTestTraits\ExistingSiteBase;
 
 /**
@@ -12,6 +16,7 @@ use weitzman\DrupalTestTraits\ExistingSiteBase;
  */
 class PrisonerHubPrisonAccessCmsTest extends ExistingSiteBase {
 
+  use NodeCreationTrait;
   use PrisonerHubPrisonAccessTestTrait;
 
   /**
@@ -19,7 +24,7 @@ class PrisonerHubPrisonAccessCmsTest extends ExistingSiteBase {
    *
    * @var string
    */
-  static private string $role = 'moj_local_content_manager';
+  private static string $role = 'moj_local_content_manager';
 
   /**
    * The content types to test on, an array of bundle ids.
@@ -33,7 +38,27 @@ class PrisonerHubPrisonAccessCmsTest extends ExistingSiteBase {
    *
    * @var \Drupal\user\Entity\User
    */
-  protected $user;
+  protected UserInterface $user;
+
+  /**
+   * Name of the field denoting the prison that owns the content.
+   */
+  protected string $prisonOwnerFieldName;
+
+  /**
+   * Name of the field denoting to which prison a user belongs.
+   */
+  protected string $userPrisonFieldName;
+
+  /**
+   * Moderation information service.
+   */
+  protected ModerationInformationInterface $moderationInformation;
+
+  /**
+   * Entity type manager.
+   */
+  protected EntityTypeManagerInterface $entityTypeManager;
 
   /**
    * Create prison taxonomy terms and a user to test with.
@@ -49,6 +74,9 @@ class PrisonerHubPrisonAccessCmsTest extends ExistingSiteBase {
     $this->userPrisonFieldName = $this->container->getParameter('prisoner_hub_prison_access_cms.user_prison_field_name');
     $this->contentTypes = $this->getBundlesWithField('node', $this->prisonOwnerFieldName);
 
+    $this->moderationInformation = $this->container->get('content_moderation.moderation_information');
+    $this->entityTypeManager = $this->container->get('entity_type.manager');
+
     $this->user = $this->createUser([], NULL, FALSE, [
       $this->userPrisonFieldName => [
         ['target_id' => $this->prisonTerm->id()],
@@ -62,6 +90,7 @@ class PrisonerHubPrisonAccessCmsTest extends ExistingSiteBase {
   /**
    * Test that the user can create new content.
    *
+   * @throws \Behat\Mink\Exception\ElementNotFoundException
    * @throws \Behat\Mink\Exception\ElementHtmlException
    */
   public function testUserCanCreateNewContent() {
@@ -75,7 +104,12 @@ class PrisonerHubPrisonAccessCmsTest extends ExistingSiteBase {
 
       // Test that the default value for the prison owner field is the users
       // current prison.
-      $this->assertSession()->elementAttributeExists('css', 'select[name="field_prison_owner[]"] option[value="' . $this->prisonTerm->id() . '"]', 'selected');
+      $this->assertStringContainsString(
+        '"entity_id":"' . $this->prisonTerm->id() . '"',
+        (string) $this->assertSession()
+          ->elementExists('css', '#edit-field-prison-owner')
+          ->getValue()
+      );
 
       $this->assertUserCanEditNodeOnCurrentPage($contentType);
     }
@@ -84,11 +118,13 @@ class PrisonerHubPrisonAccessCmsTest extends ExistingSiteBase {
   /**
    * Tests that a user can edit others content for their prison.
    *
+   * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
+   * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
    * @throws \Drupal\Core\Entity\EntityMalformedException
    */
   public function testUserCanEditOwnPrisonContent() {
     foreach ($this->contentTypes as $contentType) {
-      $node = $this->createNode([
+      $node = $this->createCategorisedNode([
         'type' => $contentType,
         $this->prisonOwnerFieldName => [
           ['target_id' => $this->prisonCategoryTerm->id()],
@@ -97,18 +133,20 @@ class PrisonerHubPrisonAccessCmsTest extends ExistingSiteBase {
         'uid' => 1,
       ]);
 
-      $this->assertUserCanEditNode($node);
+      $this->assertUserCanEditNode($node, FALSE);
     }
   }
 
   /**
    * Test user can edit content that is assigned to their prison category.
    *
+   * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
+   * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
    * @throws \Drupal\Core\Entity\EntityMalformedException
    */
   public function testUserCanEditContentAssignedToCategory() {
     foreach ($this->contentTypes as $contentType) {
-      $node = $this->createNode([
+      $node = $this->createCategorisedNode([
         'type' => $contentType,
         $this->prisonOwnerFieldName => [
           ['target_id' => $this->prisonCategoryTerm->id()],
@@ -117,13 +155,15 @@ class PrisonerHubPrisonAccessCmsTest extends ExistingSiteBase {
         'uid' => 1,
       ]);
 
-      $this->assertUserCanEditNode($node);
+      $this->assertUserCanEditNode($node, FALSE);
     }
   }
 
   /**
    * Test user access to other prisons' content in their category.
    *
+   * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
+   * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
    * @throws \Drupal\Core\Entity\EntityMalformedException
    * @throws \Drupal\Core\Entity\EntityStorageException
    */
@@ -141,7 +181,7 @@ class PrisonerHubPrisonAccessCmsTest extends ExistingSiteBase {
     ]);
 
     foreach ($this->contentTypes as $contentType) {
-      $node = $this->createNode([
+      $node = $this->createCategorisedNode([
         'type' => $contentType,
         $this->prisonOwnerFieldName => [
           ['target_id' => $anotherPrisonInSameCategory->id()],
@@ -150,13 +190,15 @@ class PrisonerHubPrisonAccessCmsTest extends ExistingSiteBase {
         'uid' => 1,
       ]);
 
-      $this->assertUserCanEditNode($node);
+      $this->assertUserCanEditNode($node, FALSE);
     }
   }
 
   /**
    * Test user access to content where user has multiple prisons.
    *
+   * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
+   * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
    * @throws \Drupal\Core\Entity\EntityMalformedException
    * @throws \Drupal\Core\Entity\EntityStorageException
    */
@@ -169,7 +211,7 @@ class PrisonerHubPrisonAccessCmsTest extends ExistingSiteBase {
     $this->user->save();
 
     foreach ($this->contentTypes as $contentType) {
-      $node = $this->createNode([
+      $node = $this->createCategorisedNode([
         'type' => $contentType,
         $this->prisonOwnerFieldName => [
           ['target_id' => $new_prison->id()],
@@ -178,18 +220,20 @@ class PrisonerHubPrisonAccessCmsTest extends ExistingSiteBase {
         'uid' => 1,
       ]);
 
-      $this->assertUserCanEditNode($node);
+      $this->assertUserCanEditNode($node, FALSE);
     }
   }
 
   /**
    * Test a user can edit content that is owned by multiple prisons.
    *
+   * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
+   * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
    * @throws \Drupal\Core\Entity\EntityMalformedException
    */
   public function testUserCanEditContentInMultiplePrisons() {
     foreach ($this->contentTypes as $contentType) {
-      $node = $this->createNode([
+      $node = $this->createCategorisedNode([
         'type' => $contentType,
         $this->prisonOwnerFieldName => [
           ['target_id' => $this->prisonTerm->id()],
@@ -199,13 +243,15 @@ class PrisonerHubPrisonAccessCmsTest extends ExistingSiteBase {
         'uid' => 1,
       ]);
 
-      $this->assertUserCanEditNode($node);
+      $this->assertUserCanEditNode($node, FALSE);
     }
   }
 
   /**
    * Test a user with 'bypass prison ownership edit access' can edit content.
    *
+   * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
+   * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
    * @throws \Drupal\Core\Entity\EntityMalformedException
    * @throws \Drupal\Core\Entity\EntityStorageException
    */
@@ -215,11 +261,12 @@ class PrisonerHubPrisonAccessCmsTest extends ExistingSiteBase {
       'administer nodes',
       'bypass node access',
       'bypass prison ownership edit access',
+      'use basic_editorial transition create_new_draft',
     ]);
     $new_user->save();
     $this->drupalLogin($new_user);
     foreach ($this->contentTypes as $contentType) {
-      $node = $this->createNode([
+      $node = $this->createCategorisedNode([
         'type' => $contentType,
         $this->prisonOwnerFieldName => [
           ['target_id' => $this->prisonTerm->id()],
@@ -228,36 +275,40 @@ class PrisonerHubPrisonAccessCmsTest extends ExistingSiteBase {
         'uid' => 1,
       ]);
 
-      $this->assertUserCanEditNode($node);
+      $this->assertUserCanEditNode($node, FALSE);
     }
   }
 
   /**
    * Test a user can edit their own content even if it's not owned by a prison.
    *
+   * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
+   * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
    * @throws \Drupal\Core\Entity\EntityMalformedException
    */
   public function testUserCanEditOwnAuthoredContent() {
     foreach ($this->contentTypes as $contentType) {
-      $node = $this->createNode([
+      $node = $this->createCategorisedNode([
         'type' => $contentType,
         'uid' => $this->user->id(),
       ]);
 
-      $this->assertUserCanEditNode($node);
+      $this->assertUserCanEditNode($node, FALSE);
     }
   }
 
   /**
    * Tests that a user cannot make changes to content owned by another prison.
    *
+   * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
+   * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
    * @throws \Drupal\Core\Entity\EntityMalformedException
    * @throws \Behat\Mink\Exception\ElementNotFoundException
    * @throws \Behat\Mink\Exception\ExpectationException
    */
   public function testUserCannotEditOtherUserPrisonContent() {
     foreach ($this->contentTypes as $contentType) {
-      $node = $this->createNode([
+      $node = $this->createCategorisedNode([
         'type' => $contentType,
         $this->prisonOwnerFieldName => [
           ['target_id' => $this->anotherPrisonTerm->id()],
@@ -270,7 +321,8 @@ class PrisonerHubPrisonAccessCmsTest extends ExistingSiteBase {
 
       // Test some fields are disabled, that appear on all content types.
       $this->assertSession()->fieldDisabled('title[0][value]');
-      $this->assertSession()->fieldDisabled('Published');
+      $publishedField = $this->moderationInformation->isModeratedEntity($node) ? 'Change to' : 'Published';
+      $this->assertSession()->fieldDisabled($publishedField);
 
       $fieldPrisonElement = $this->assertSession()->elementExists('css', '#edit-field-prisons');
 
@@ -291,7 +343,7 @@ class PrisonerHubPrisonAccessCmsTest extends ExistingSiteBase {
   /**
    * Test a user making changes to prison fields does not wipe previous values.
    *
-   * @covers ::prisoner_hub_prison_access_cms_entity_presave()
+   * @covers ::prisoner_hub_prison_access_cms_entity_presave
    *
    * @throws \Drupal\Core\Entity\EntityMalformedException
    * @throws \Behat\Mink\Exception\ElementNotFoundException
@@ -299,7 +351,7 @@ class PrisonerHubPrisonAccessCmsTest extends ExistingSiteBase {
    * @throws \Behat\Mink\Exception\ExpectationException
    */
   public function testOtherPrisonsDoNotGetRemoved() {
-    $category_tern = $this->createTerm(Vocabulary::load('moj_categories'));
+    $series = $this->createTerm(Vocabulary::load('series'));
     $node = $this->createNode([
       // Only test on basic pages, as other content types have file fields
       // that we would need to fill out in our tests.
@@ -320,13 +372,10 @@ class PrisonerHubPrisonAccessCmsTest extends ExistingSiteBase {
       'field_prison_owner' => [
         ['target_id' => $this->prisonTerm->id()],
       ],
-      'field_not_in_series' => [
-        'value' => 1,
+      'field_moj_series' => [
+        ['target_id' => $series->id()],
       ],
-      'field_moj_top_level_categories' => [
-        ['target_id' => $category_tern->id()],
-      ],
-
+      'moderation_state' => 'draft',
     ]);
     $edit_url = $node->toUrl('edit-form');
     $this->visit($edit_url->toString());
@@ -377,13 +426,15 @@ class PrisonerHubPrisonAccessCmsTest extends ExistingSiteBase {
    *
    * @param \Drupal\node\NodeInterface $node
    *   Node to be tested.
+   * @param bool $new_node
+   *   Whether the node is newly created.
    *
    * @throws \Drupal\Core\Entity\EntityMalformedException
    */
-  protected function assertUserCanEditNode(NodeInterface $node) {
+  protected function assertUserCanEditNode(NodeInterface $node, bool $new_node = TRUE) {
     $edit_url = $node->toUrl('edit-form');
     $this->visit($edit_url->toString());
-    $this->assertUserCanEditNodeOnCurrentPage($node->getType());
+    $this->assertUserCanEditNodeOnCurrentPage($node->getType(), $new_node);
   }
 
   /**
@@ -393,12 +444,17 @@ class PrisonerHubPrisonAccessCmsTest extends ExistingSiteBase {
    *
    * @param string $contentType
    *   The content type of the current page.
+   * @param bool $new_node
+   *   Whether the node is newly created.
    */
-  protected function assertUserCanEditNodeOnCurrentPage(string $contentType) {
+  protected function assertUserCanEditNodeOnCurrentPage(string $contentType, bool $new_node = TRUE) {
     // Test some fields are enabled, that appear on all content types.
     try {
+      $this->assertSession()->statusCodeEquals(200);
       $this->assertSession()->fieldEnabled('title[0][value]');
-      $this->assertSession()->fieldEnabled('Published');
+      $entityType = $this->entityTypeManager->getDefinition('node');
+      $publishedField = $this->moderationInformation->shouldModerateEntitiesOfBundle($entityType, $contentType) ? ($new_node ? 'Save as' : 'Change to') : 'Published';
+      $this->assertSession()->fieldEnabled($publishedField);
     }
     catch (\Exception $e) {
       $this->fail("Unable to edit the $contentType content type. Error message: " . $e->getMessage());

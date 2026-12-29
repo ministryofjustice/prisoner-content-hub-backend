@@ -11,12 +11,12 @@ use Drupal\Core\Form\FormStateInterface;
 use Drupal\prisoner_hub_prison_access_cms\PrisonFieldPreRender;
 
 /**
- * Implements hook_field_widget_form_alter().
+ * Implements hook_field_widget_single_element_form_alter().
  *
  * Set disabled states and make other further modifications to the entity
  * edit form.  Based on the users prisons and level of access.
  */
-function prisoner_hub_prison_access_cms_field_widget_form_alter(&$element, FormStateInterface $form_state, $context) {
+function prisoner_hub_prison_access_cms_field_widget_single_element_form_alter(&$element, FormStateInterface $form_state, $context) {
   /** @var \Drupal\Core\Entity\ContentEntityInterface $entity */
   $entity = $context['items']->getEntity();
 
@@ -61,13 +61,15 @@ function prisoner_hub_prison_access_cms_field_widget_form_alter(&$element, FormS
     }
   }
 
-  // Set the default value for the prison owner field to the users prisons.
-  // On new content only (do not modify existing content).
-  $prison_owner_field_name = \Drupal::getContainer()->getParameter('prisoner_hub_prison_access_cms.prison_owner_field_name');
-  if ($field_name == $prison_owner_field_name) {
-    if ($entity->isNew()) {
+  // On new content only (do not modify existing content)..
+  if ($entity->isNew()) {
+    // ..set the default value for the prison owner field to the user's prisons.
+    $prison_owner_field_name = \Drupal::getContainer()->getParameter('prisoner_hub_prison_access_cms.prison_owner_field_name');
+    /** @var \Drupal\taxonomy\TermStorageInterface $term_storage */
+    $term_storage = \Drupal::entityTypeManager()->getStorage('taxonomy_term');
+    if ($field_name == $prison_owner_field_name) {
       foreach ($entity_edit_access->getUserPrisons() as $user_prison) {
-        $element['#default_value'][] = $user_prison->id();
+        $element['#default_value'][] = $term_storage->load($user_prison->id());
       }
     }
   }
@@ -91,6 +93,15 @@ function prisoner_hub_prison_access_cms_field_widget_form_alter(&$element, FormS
  * This function checks to see if there are any that should be added back in.
  */
 function prisoner_hub_prison_access_cms_entity_presave(EntityInterface $entity) {
+  // This whole logic only applies when saving via the form.
+  // Nodes can also be saved programmatically, and applying this logic then
+  // causes nodes to be included and excluded from the same prison multiple
+  // times in the database.
+  if (\Drupal::routeMatch()->getRouteName() != 'entity.node.edit_form') {
+    return;
+  }
+
+  /** @var \Drupal\prisoner_hub_prison_access_cms\EntityEditAccess $entity_edit_access */
   $entity_edit_access = \Drupal::service('prisoner_hub_prison_access_cms.entity_edit_access');
   $prison_field_names = [
     \Drupal::getContainer()->getParameter('prisoner_hub_prison_access.exclude_from_prison_field_name'),
@@ -147,4 +158,13 @@ function prisoner_hub_prison_access_cms_field_group_form_process_alter(array &$e
       $element['#open'] = TRUE;
     }
   }
+}
+
+/**
+ * Implements hook_entity_type_alter().
+ */
+function prisoner_hub_prison_access_cms_entity_type_alter(array &$entity_types) {
+  /** @var \Drupal\Core\Entity\EntityTypeInterface[] $entity_types */
+  $entity_types['node']->setHandlerClass('translation', '\Drupal\prisoner_hub_prison_access_cms\PrisonerHubContentTranslationHandler');
+  $entity_types['node']->setHandlerClass('access', '\Drupal\prisoner_hub_prison_access_cms\PrisonerHubAccessControlHandler');
 }

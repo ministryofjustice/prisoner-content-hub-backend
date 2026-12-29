@@ -475,6 +475,15 @@ display:
             date_format: medium
             custom_date_format: ''
             timezone: ''
+            tooltip:
+              date_format: ''
+              custom_date_format: ''
+            time_diff:
+              enabled: false
+              future_format: '@interval hence'
+              past_format: '@interval ago'
+              granularity: 2
+              refresh: 60
           group_column: value
           group_columns: {  }
           group_rows: true
@@ -536,8 +545,8 @@ display:
           empty_zero: false
           hide_alter_empty: true
           plugin:
-            hide_title: 1
-            hide_description: 1
+            hide_title: true
+            hide_description: true
             type: datetime_timestamp
             settings: {  }
             third_party_settings: {  }
@@ -596,6 +605,7 @@ display:
         type: full
         options:
           offset: 0
+          pagination_heading_level: h4
           items_per_page: 50
           total_pages: null
           id: 0
@@ -686,7 +696,6 @@ display:
             limit: false
             vids: {  }
             anyall: ','
-          default_argument_skip_url: false
           summary_options:
             base_path: ''
             count: true
@@ -732,10 +741,6 @@ display:
             multiple: false
             remember_roles:
               authenticated: authenticated
-              anonymous: '0'
-              moj_local_content_manager: '0'
-              local_administrator: '0'
-              administrator: '0'
           is_grouped: false
           group_info:
             label: ''

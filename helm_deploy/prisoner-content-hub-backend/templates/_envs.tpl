@@ -55,7 +55,7 @@ env:
   - name: FILE_PUBLIC_BASE_URL
     value: {{ include "prisoner-content-hub-backend.externalHost" . }}/sites/default/files
   - name: PHP_MEMORY_LIMIT
-    value: {{ .Values.application.config.phpMemoryLimit }}
+    value: "{{ .Values.application.config.phpMemoryLimit }}"
   - name: PHP_UPLOAD_MAX_FILE_SIZE
     value: {{ .Values.application.config.phpUploadMaxFileSize }}
   - name: PHP_POST_MAX_SIZE
@@ -98,6 +98,13 @@ env:
         key: access_key
   - name: ANALYTICS_SITE_ID
     value: {{ .Values.application.analyticsSiteId }}
+  - name: RDS_CERTIFICATE
+    value: {{ .Values.application.rdsCertificate }}
+  - name: HUB_API_ENDPOINT
+    valueFrom:
+      configMapKeyRef:
+        name: {{ .Values.application.contentConfigMapName }}
+        key: internalUrl
 
 {{- end -}}
 

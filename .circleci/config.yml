@@ -14,7 +14,7 @@ feature_branch: &feature_branch
 version: 2.1
 
 orbs:
-  hmpps: ministryofjustice/hmpps@3.11
+  hmpps: ministryofjustice/hmpps@11
 
 commands:
   release_to_namespace:
@@ -44,7 +44,8 @@ commands:
               --set cronToken=${HELM_BACKEND_CRON_TOKEN} \
               --set application.sentry_dsn="${DRUPAL_SENTRY_DSN}" \
               --set application.sentry_environment="${SENTRY_ENVIRONMENT}" \
-              --set application.sentry_release="${CIRCLE_BUILD_NUM}"
+              --set application.sentry_release="${CIRCLE_BUILD_NUM}" \
+              --set application.contentConfigMapName="${HELM_BACKEND_RELEASE_NAME}"
           no_output_timeout: 1500
 
 jobs:
@@ -60,7 +61,7 @@ jobs:
     steps:
       - checkout
       - setup_remote_docker:
-          version: 20.10.17
+          version: default
           docker_layer_caching: true
       - run:
           name: Build docker images with docker compose
@@ -71,7 +72,7 @@ jobs:
           name: Wait for mysql service to come up
           command: |
             docker-compose -f << parameters.docker-compose-filename >> exec << parameters.docker-image-name-backend >> /bin/bash -c \
-            'while ! mysqladmin ping -h"$HUB_DB_PORT_3306_TCP_ADDR" --silent; do sleep 1; done'
+            'while ! mysqladmin ping -h"$HUB_DB_PORT_3306_TCP_ADDR" --disable-ssl --silent; do sleep 1; done'
       - run:
           name: Create S3 bucket in localstack
           command: |
@@ -82,25 +83,126 @@ jobs:
           command: |
             set -x
             docker-compose -f << parameters.docker-compose-filename >> exec << parameters.docker-image-name-backend >> make coding-standards
+            docker-compose -f << parameters.docker-compose-filename >> exec << parameters.docker-image-name-backend >> make php-stan
             docker-compose -f << parameters.docker-compose-filename >> exec << parameters.docker-image-name-backend >> make install-drupal
             docker-compose -f << parameters.docker-compose-filename >> exec << parameters.docker-image-name-backend >> make run-tests
       - run:
           name: Copy test results output
           command: |
             set -x
-            mkdir ~/phpunit
-            docker cp $(docker-compose -f << parameters.docker-compose-filename >> ps -q << parameters.docker-image-name-backend >>):/var/www/phpunit ~/phpunit
+            mkdir -p ~/phpunit
+            CONTAINER_ID=$(docker-compose -f << parameters.docker-compose-filename >> ps -q << parameters.docker-image-name-backend >>)
+            if [ -n "$CONTAINER_ID" ]; then
+              docker cp "$CONTAINER_ID":/var/www/phpunit/. ~/phpunit/ || true
+            fi
+            find ~/phpunit -type f -name '*.xml' -print
+          when: always
       - store_test_results:
           path: ~/phpunit
       - store_artifacts:
           path: ~/phpunit
+
+  run_playwright_e2e_tests:
+    working_directory: ~/workspace
+    parallelism: 4
+    machine:
+      image: ubuntu-2204:current
+    steps:
+      - checkout
+      - run:
+          name: Build docker images with docker compose
+          command: |
+            set -x
+            docker-compose -f docker-compose.yml up -d --build
+      - run:
+          name: Wait for mysql service to come up
+          command: |
+            docker-compose -f docker-compose.yml exec -T drupal /bin/bash -c \
+            'while ! mysqladmin ping -hdatabase --silent --disable-ssl; do sleep 1; done'
+      - run:
+          name: Create S3 bucket in localstack
+          command: |
+            set -x
+            docker-compose -f docker-compose.yml exec -T localstack awslocal s3 mb s3://localstack-s3 || true
+      - run:
+          name: Install Drupal for E2E tests
+          command: |
+            set -x
+            docker-compose -f docker-compose.yml exec -T drupal make install-drupal
+      - run:
+          name: Install Node dependencies and Playwright browser
+          command: |
+            set -x
+            npm ci
+            npx playwright install chromium
+      - run:
+          name: Run Playwright E2E shard
+          command: |
+            set -x
+            SHARD_NUMBER=$((CIRCLE_NODE_INDEX + 1))
+            set +e
+            PLAYWRIGHT_BASE_URL=http://localhost:8080 \
+            PLAYWRIGHT_BLOB_OUTPUT_DIR="$PWD/test-results/playwright/blob-report/shard-${CIRCLE_NODE_INDEX}" \
+            PLAYWRIGHT_JUNIT_OUTPUT_FILE="$PWD/test-results/playwright/junit/shard-${CIRCLE_NODE_INDEX}.xml" \
+              npx playwright test -c tests/e2e/playwright.config.ts --shard="${SHARD_NUMBER}/${CIRCLE_NODE_TOTAL}"
+            TEST_EXIT_CODE=$?
+            echo "$TEST_EXIT_CODE" > /tmp/playwright-test-exit-code
+      - store_test_results:
+          path: test-results/playwright/junit
+      - store_artifacts:
+          path: test-results/playwright/test-output
+      - store_artifacts:
+          path: test-results/playwright/blob-report
+      - store_artifacts:
+          path: test-results/playwright/junit
+      - persist_to_workspace:
+          root: ~/workspace
+          paths:
+            - test-results/playwright/blob-report
+            - test-results/playwright/junit
+      - run:
+          name: Return Playwright shard status
+          command: exit "$(cat /tmp/playwright-test-exit-code)"
+      - run:
+          name: Stop Drupal test stack
+          command: docker-compose -f docker-compose.yml down --volumes
+          when: always
+
+  merge_playwright_e2e_reports:
+    working_directory: ~/workspace
+    docker:
+      - image: cimg/node:22.13
+    steps:
+      - checkout
+      - attach_workspace:
+          at: ~/workspace
+      - run:
+          name: Install Node dependencies
+          command: npm ci
+      - run:
+          name: Merge Playwright reports
+          command: |
+            set -x
+            mkdir -p test-results/playwright/merge-input
+            find test-results/playwright/blob-report -type f -name '*.zip' -exec cp {} test-results/playwright/merge-input/ \;
+            test -n "$(find test-results/playwright/merge-input -type f -name '*.zip' -print -quit)"
+            PLAYWRIGHT_MERGE_REPORTS=true \
+            PLAYWRIGHT_HTML_OUTPUT_DIR="$PWD/test-results/playwright/report" \
+            PLAYWRIGHT_JUNIT_OUTPUT_FILE="$PWD/test-results/playwright/merged-junit/junit.xml" \
+              npx playwright merge-reports --config=tests/e2e/playwright.config.ts --reporter=html,junit test-results/playwright/merge-input
+      - store_test_results:
+          path: test-results/playwright/merged-junit
+      - store_artifacts:
+          path: test-results/playwright/report
+      - store_artifacts:
+          path: test-results/playwright/merged-junit
 
   build_preview:
     <<: *defaults
     steps:
       - checkout
       - setup_remote_docker:
-          version: 20.10.17
+          version: default
           docker_layer_caching: true
       - hmpps/create_app_version
       - run:
@@ -123,7 +225,7 @@ jobs:
     steps:
       - checkout
       - setup_remote_docker:
-          version: 20.10.17
+          version: default
           docker_layer_caching: true
       - hmpps/create_app_version
       - run:
@@ -181,6 +283,13 @@ workflows:
   build-test-deploy:
     jobs:
       - run_tests
+      - run_playwright_e2e_tests
+      - merge_playwright_e2e_reports:
+          requires:
+            - run_playwright_e2e_tests:
+                - success
+                - failed
+                - canceled
       - build_preview:
           <<: *feature_branch
 
@@ -198,6 +307,9 @@ workflows:
 
       - build_production:
           <<: *main_branch
+          requires:
+            - run_tests
+            - run_playwright_e2e_tests
 
       - approve_deploy_development:
           <<: *main_branch

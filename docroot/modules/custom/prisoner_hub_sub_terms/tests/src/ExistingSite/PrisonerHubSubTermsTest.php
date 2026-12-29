@@ -6,19 +6,20 @@ use Drupal\Component\Serialization\Json;
 use Drupal\Core\Url;
 use Drupal\taxonomy\Entity\Vocabulary;
 use Drupal\Tests\jsonapi\Functional\JsonApiRequestTestTrait;
-use GuzzleHttp\RequestOptions;
+use Drupal\Tests\prisoner_hub_test_traits\Traits\JsonApiTrait;
 use weitzman\DrupalTestTraits\Entity\NodeCreationTrait;
 use weitzman\DrupalTestTraits\Entity\TaxonomyCreationTrait;
 use weitzman\DrupalTestTraits\ExistingSiteBase;
 
 /**
- * Test the the content suggestions JSON:API resource works correctly.
+ * Test that the content suggestions JSON:API resource works correctly.
  *
  * @group prisoner_hub_content_suggestions
  */
 class PrisonerHubSubTermsTest extends ExistingSiteBase {
 
   use JsonApiRequestTestTrait;
+  use JsonApiTrait;
   use NodeCreationTrait;
   use TaxonomyCreationTrait;
 
@@ -87,8 +88,8 @@ class PrisonerHubSubTermsTest extends ExistingSiteBase {
     ]);
     $this->createNode([
       'field_moj_top_level_categories' => [['target_id' => $first_term->id()]],
-      'field_not_in_series' => 1,
       'published_at' => time(),
+      'moderation_state' => 'published',
     ]);
 
     // Create another subcategory, and create content that is _very old_,
@@ -100,17 +101,16 @@ class PrisonerHubSubTermsTest extends ExistingSiteBase {
     ]);
     $this->createNode([
       'field_moj_top_level_categories' => [['target_id' => $last_term->id()]],
-      'field_not_in_series' => 1,
       'published_at' => strtotime('-2 years'),
+      'moderation_state' => 'published',
     ]);
 
     // Create some unpublished content to ensure this doesn't effect
     // sorting.
     $this->createNode([
       'field_moj_top_level_categories' => [['target_id' => $last_term->id()]],
-      'field_not_in_series' => 1,
       'published_at' => time(),
-      'status' => 0,
+      'moderation_state' => 'draft',
     ]);
 
     // Create another sub-category with a series inside it.
@@ -128,6 +128,7 @@ class PrisonerHubSubTermsTest extends ExistingSiteBase {
     $this->createNode([
       'field_moj_series' => [['target_id' => $second_series->id()]],
       'published_at' => strtotime('-10 minutes'),
+      'moderation_state' => 'published',
     ]);
 
     // Create a subcategory with some content, and ensure it's displayed
@@ -139,8 +140,8 @@ class PrisonerHubSubTermsTest extends ExistingSiteBase {
     ]);
     $this->createNode([
       'field_moj_top_level_categories' => [['target_id' => $third_term->id()]],
-      'field_not_in_series' => 1,
       'published_at' => strtotime('-1 week'),
+      'moderation_state' => 'published',
     ]);
 
     // Create a series inside the current category, with some content in it.
@@ -153,6 +154,7 @@ class PrisonerHubSubTermsTest extends ExistingSiteBase {
     $this->createNode([
       'field_moj_series' => [['target_id' => $fourth_term->id()]],
       'published_at' => strtotime('-6 months'),
+      'moderation_state' => 'published',
     ]);
 
     // Create a three new sub-categories (going three levels down), and ensure
@@ -174,8 +176,8 @@ class PrisonerHubSubTermsTest extends ExistingSiteBase {
     ]);
     $this->createNode([
       'field_moj_top_level_categories' => [['target_id' => $fifth_subsubcategory->id()]],
-      'field_not_in_series' => 1,
       'published_at' => strtotime('-7 months'),
+      'moderation_state' => 'published',
     ]);
 
     $correct_order_sub_terms = [
@@ -192,7 +194,7 @@ class PrisonerHubSubTermsTest extends ExistingSiteBase {
     $another_category = $this->createTerm($vocab_categories);
     $this->createNode([
       'field_moj_top_level_categories' => [['target_id' => $another_category->id()]],
-      'field_not_in_series' => 1,
+      'moderation_state' => 'published',
     ]);
 
     $another_sub_category = $this->createTerm($vocab_categories, [
@@ -202,7 +204,7 @@ class PrisonerHubSubTermsTest extends ExistingSiteBase {
     ]);
     $this->createNode([
       'field_moj_top_level_categories' => [['target_id' => $another_sub_category->id()]],
-      'field_not_in_series' => 1,
+      'moderation_state' => 'published',
     ]);
 
     $another_series = $this->createTerm($vocab_series, [
@@ -212,13 +214,14 @@ class PrisonerHubSubTermsTest extends ExistingSiteBase {
     ]);
     $this->createNode([
       'field_moj_series' => [['target_id' => $another_series->id()]],
+      'moderation_state' => 'published',
     ]);
 
     // Also create content on the main category itself, to ensure that
     // this also isn't returned (we should only receive sub-terms).
     $this->createNode([
       'field_moj_top_level_categories' => [['target_id' => $this->categoryTerm->id()]],
-      'field_not_in_series' => 1,
+      'moderation_state' => 'published',
     ]);
 
     $response = $this->getJsonApiResponse($this->jsonApiUrl);
@@ -236,7 +239,6 @@ class PrisonerHubSubTermsTest extends ExistingSiteBase {
     // Create some content in the new subCategory and ensure we get a cache HIT.
     $this->createNode([
       'field_moj_top_level_categories' => [['target_id' => $this->subCategoryTerm->id()]],
-      'field_not_in_series' => 1,
     ]);
     // Run the request twice, so the first one generates a cache.
     $this->getJsonApiResponse($this->jsonApiUrl);
@@ -257,7 +259,6 @@ class PrisonerHubSubTermsTest extends ExistingSiteBase {
     // Create a new node, and check for a MISS.
     $node = $this->createNode([
       'field_moj_top_level_categories' => [['target_id' => $this->subCategoryTerm->id()]],
-      'field_not_in_series' => 1,
     ]);
     $response = $this->getJsonApiResponse($this->jsonApiUrl);
     if (\Drupal::moduleHandler()->moduleExists('page_cache')) {
@@ -287,21 +288,6 @@ class PrisonerHubSubTermsTest extends ExistingSiteBase {
     $invalidation_count = \Drupal::service('cache_tags.invalidator.checksum')->getCurrentChecksum(['prisoner_hub_sub_terms:' . $new_category->id()]);
     $this->assertSame(1, $invalidation_count, 'Cache tag has been cleared exactly one time.');
 
-  }
-
-  /**
-   * Get a response from a JSON:API url.
-   *
-   * @param \Drupal\Core\Url $url
-   *   The url object to use for the JSON:API request.
-   *
-   * @return \Psr\Http\Message\ResponseInterface
-   *   The response object.
-   */
-  public function getJsonApiResponse(Url $url) {
-    $request_options = [];
-    $request_options[RequestOptions::HEADERS]['Accept'] = 'application/vnd.api+json';
-    return $this->request('GET', $url, $request_options);
   }
 
 }
