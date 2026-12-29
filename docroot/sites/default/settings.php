@@ -85,6 +85,8 @@ $settings['flysystem'] = [
       // Set to TRUE if CORS upload support is enabled for the bucket.
       'cors' => TRUE,
 
+      'protocol' => 'https',
+
       // Optionally specify an alternative endpoint.  Used for localstack.
       // If not set the default AWS endpoint is used.
       // This must be set to NULL if not being used.
