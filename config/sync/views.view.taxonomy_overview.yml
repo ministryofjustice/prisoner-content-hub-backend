@@ -153,7 +153,8 @@ display:
           buttons: false
           action_title: Action
           clear_on_exposed: true
-          force_selection_info: false
+          show_multipage_selection_box: default
+          show_select_all: default
           selected_actions:
             0:
               action_id: views_bulk_edit
@@ -661,10 +662,6 @@ display:
             multiple: false
             remember_roles:
               authenticated: authenticated
-              anonymous: '0'
-              moj_local_content_manager: '0'
-              local_administrator: '0'
-              administrator: '0'
             placeholder: ''
           is_grouped: false
           group_info:
@@ -704,10 +701,6 @@ display:
             multiple: false
             remember_roles:
               authenticated: authenticated
-              anonymous: '0'
-              moj_local_content_manager: '0'
-              local_administrator: '0'
-              administrator: '0'
           is_grouped: false
           group_info:
             label: ''
@@ -754,10 +747,6 @@ display:
             multiple: false
             remember_roles:
               authenticated: authenticated
-              anonymous: '0'
-              moj_local_content_manager: '0'
-              local_administrator: '0'
-              administrator: '0'
           is_grouped: false
           group_info:
             label: ''
@@ -801,10 +790,6 @@ display:
             multiple: true
             remember_roles:
               authenticated: authenticated
-              anonymous: '0'
-              moj_local_content_manager: '0'
-              local_administrator: '0'
-              administrator: '0'
             reduce: true
           is_grouped: false
           group_info:
@@ -890,10 +875,6 @@ display:
             multiple: false
             remember_roles:
               authenticated: authenticated
-              anonymous: '0'
-              moj_local_content_manager: '0'
-              local_administrator: '0'
-              administrator: '0'
             placeholder: ''
           is_grouped: false
           group_info:
@@ -2515,7 +2496,6 @@ display:
       custom_redirect_path: false
       redirect_to_display: page_1
       include_query_params: true
-      store_in_public_file_directory: null
     cache_metadata:
       max-age: -1
       contexts:

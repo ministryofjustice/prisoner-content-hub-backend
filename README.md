@@ -14,7 +14,7 @@ Docker
 >`-d` starts the services up in the background
 
 ```
-docker compose up -d build
+docker compose up -d --build
 ```
 #### 2. Build PHP/Drupal dependencies
 ```
@@ -42,7 +42,7 @@ This will have all of the site's configuration, but won't have any content or ta
 #### 4. Access the service
 Once all the services have started, you can access them at:
 
-**http://localhost:11001**
+**http://localhost:8080**
 
 #### 5. Logging into Drupal
 The `make sync` command brings in all of the Drupal users from production.  So if you already have an account setup there,
@@ -51,7 +51,7 @@ you can login with the same username/password on your local environment.
 Alternatively, you can login with the admin account by running:
 ```
 docker-compose exec drupal drush user:unblock admin
-docker-compose exec drupal drush uli --uri=http://localhost:11001/
+docker-compose exec drupal drush uli --uri=http://localhost:8080/
 ```
 This will give you a login link to access the site. \
 Note this account is blocked on production, and should only be used on local environments.
@@ -76,3 +76,67 @@ To obtain the s3 credentials, you can run the following commands:
 - FLYSYSTEM_S3_CNAME_IS_BUCKET=true
 - FLYSYSTEM_S3_CNAME=""
 - FLYSYSTEM_S3_ENDPOINT=""
+
+## Playwright E2E Tests
+
+Playwright has been added to support migration of existing tests to browser-based end-to-end tests, using TypeScript.
+
+### Install dependencies
+
+```bash
+npm install
+npx playwright install chromium
+```
+
+### Run tests
+
+```bash
+npm run test:e2e
+```
+
+Run the starter login test (creates a temporary Drupal user at runtime via Drush):
+
+```bash
+npm run test:e2e -- login.spec.ts
+```
+
+Optional variables for login tests:
+
+```bash
+# Override drush command if needed.
+PLAYWRIGHT_DRUSH_COMMAND="docker-compose exec -T drupal drush"
+
+# Override role for generated test users.
+PLAYWRIGHT_LOGIN_ROLE="moj_local_content_manager"
+
+# Override role used by access parity checks.
+PLAYWRIGHT_ACCESS_TEST_ROLE="moj_local_content_manager"
+
+# Preferred taxonomy term for category selection in E2E create flows.
+PLAYWRIGHT_E2E_CATEGORY_TERM="Animated shorts"
+
+# Optional series seed term (defaults to PLAYWRIGHT_E2E_CATEGORY_TERM).
+PLAYWRIGHT_E2E_SERIES_TERM="Animated shorts"
+```
+
+### Database Setup for E2E Tests
+
+Both local and CI environments use a fresh Drupal install with minimal configuration. E2E tests then seed the specific taxonomy terms and content they need at test runtime via `ensureE2ETaxonomyTerms()`. This ensures:
+
+- Tests are deterministic and isolated
+- No shared state between test runs
+- Exact same behavior locally and in CI
+
+### Type-check tests
+
+```bash
+npm run typecheck:e2e
+```
+
+By default, tests target `http://localhost:8080`. You can override this with:
+
+```bash
+PLAYWRIGHT_BASE_URL=http://localhost:8080 npm run test:e2e
+```
+
+The first starter spec is in `tests/e2e/tests/smoke/smoke.spec.ts`.
